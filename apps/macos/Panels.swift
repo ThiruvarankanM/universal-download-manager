@@ -72,3 +72,29 @@ extension AddPanel{
  }.padding(24).frame(width:530)
  }
 }
+struct Preferences:View{
+ @ObservedObject var m:Manager
+ @State var p:Policy
+ @Environment(\.dismiss) var dismiss
+ @AppStorage("notify") var notify=false
+ var body:some View{
+ VStack(alignment:.leading){
+ Text("Transfer settings").font(.title2.bold())
+ Form{
+ Section("Queue"){
+ Stepper("Concurrent files: \(p.slots)",value:$p.slots,in:1...8)
+ Stepper("Requests per file: \(p.streams)",value:$p.streams,in:1...8)
+ Text("Request changes apply on the next start.").font(.caption).foregroundStyle(.secondary)
+ Picker("Combined speed limit",selection:$p.limit){ForEach([0,250000,500000,1000000,2000000,5000000,10000000,20000000,50000000],id:\.self){n in Text(n==0 ? "Unlimited":bytes(n)+"/s").tag(n)}}
+ }
+ Section("Schedule"){
+ Picker("Start",selection:$p.start){ForEach(0..<24,id:\.self){Text(String(format:"%02d:00",$0)).tag($0)}}
+ Picker("Stop",selection:$p.end){ForEach(0..<24,id:\.self){Text(String(format:"%02d:00",$0)).tag($0)}}
+ Text(p.start==p.end ? "Matching hours allow downloads all day.":"Local time. UDM must be running and the Mac awake.").font(.caption).foregroundStyle(.secondary)
+ }
+ Toggle("Notify when files finish",isOn:$notify).onChange(of:notify){_,enabled in if enabled{UNUserNotificationCenter.current().requestAuthorization(options:[.alert,.sound]){_,_ in}}}
+ }.formStyle(.grouped)
+ HStack{Spacer();Button("Cancel"){dismiss()}.keyboardShortcut(.cancelAction);Button("Save"){m.configure(p);dismiss()}.keyboardShortcut(.defaultAction)}
+ }.padding(20).frame(width:470,height:505)
+ }
+}
