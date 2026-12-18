@@ -15,3 +15,26 @@ fn main()->Result<()>{
  _=>bail!("Invalid command. Run udm --help.")
  }
 }
+fn serve(path:&Path)->Result<()>{
+ let mut q=Queue::open(path)?;
+ let (tx,rx)=mpsc::channel();
+ thread::spawn(move||{
+ for line in std::io::stdin().lock().lines().map_while(Result::ok){
+ if tx.send(line).is_err(){return}
+ }
+ let _=tx.send(json!({"op":"quit"}).to_string());
+ });
+ let mut last=String::new();
+ loop{
+ if let Ok(line)=rx.recv_timeout(Duration::from_millis(160)){
+ let command=serde_json::from_str::<Value>(&line);
+ let result=command.map_err(anyhow::Error::from).and_then(|v|q.command(&v));
+ if let Err(e)=result{println!("{}",json!({"error":e.to_string()}));}
+ last.clear();
+ }
+ q.tick()?;
+ let line=q.snapshot().to_string();
+ if line!=last{println!("{line}");last=line;}
+ if q.quitting&&q.idle(){return Ok(())}
+ }
+}
