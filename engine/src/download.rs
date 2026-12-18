@@ -47,3 +47,13 @@ impl Run{
  Ok(true)
  }
 }
+impl Run{
+ fn single(&self,j:&Job,mut r:Response)->Result<u64>{
+ ensure!(r.status()==200,"Expected a complete file");
+ let size=r.content_length();
+ self.store.clear(&j.id)?;self.bytes.store(0,SeqCst);
+ self.update(|x|{x.tag.clear();x.total=size;x.done=0;x.note="Single stream".into()})?;
+ let mut f=OpenOptions::new().write(true).truncate(true).open(j.part())?;
+ Ok(self.copy(&mut r,&mut f,size)?.0)
+ }
+}
