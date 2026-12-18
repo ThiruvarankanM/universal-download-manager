@@ -76,3 +76,14 @@ impl Run{
  self.parallel(j,n)?; Ok(n)
  }
 }
+impl Run{
+ pub fn execute(&self)->Result<()>{
+ let mut j=self.job.lock().unwrap().clone();
+ if self.reconcile(&j)?{return Ok(())}
+ prepare(&j)?;
+ let n=if let Some(n)=j.total.filter(|_|strong(&j.tag)){
+ self.parallel(&j,n)?;n
+ }else{self.fresh(&mut j)?};
+ self.check()?;self.publish(&j,n)
+ }
+}
