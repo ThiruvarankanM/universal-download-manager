@@ -15,3 +15,14 @@ impl Run{
  let mut j=self.job.lock().unwrap(); f(&mut j);self.store.save(&j,self.seq)
  }
 }
+pub struct Limiter{pub rate:AtomicU64,next:Mutex<Instant>}
+impl Limiter{
+ pub fn new(rate:u64)->Self{Self{rate:AtomicU64::new(rate),next:Mutex::new(Instant::now())}}
+ fn take(&self,n:usize,run:&Run)->Result<()>{
+ let rate=self.rate.load(SeqCst); if rate==0{return Ok(())}
+ let due={let mut next=self.next.lock().unwrap();let t=(*next).max(Instant::now()); *next=t+Duration::from_secs_f64(n as f64/rate as f64);t};
+ while Instant::now()<due && self.rate.load(SeqCst)==rate {run.check()?;thread::sleep(due.saturating_duration_since(Instant::now()).min(Duration::from_millis(40)));}
+ Ok(())
+ }
+ pub fn set(&self,rate:u64){self.rate.store(rate,SeqCst);*self.next.lock().unwrap()=Instant::now();}
+}
