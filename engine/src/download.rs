@@ -18,3 +18,8 @@ fn quarantine(j:&Job)->Result<()>{
 }
 #[cfg(not(target_os="macos"))]
 fn quarantine(_: &Job)->Result<()>{Ok(())}
+fn digest(path:&std::path::Path,run:&Run)->Result<String>{
+ let mut h=Sha256::new();let mut file=File::open(path)?;let mut buf=vec![0;256*1024];
+ loop{run.check()?;let n=file.read(&mut buf)?;if n==0{break} h.update(&buf[..n]);}
+ Ok(hex::encode(h.finalize()))
+}
