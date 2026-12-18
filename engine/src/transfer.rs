@@ -74,3 +74,23 @@ impl Run{
  ensure!(max.is_none_or(|m|n==m),"Response ended early");Ok((n,h.finalize().to_vec()))
  }
 }
+fn verified(file:&mut File,a:u64,b:u64,digest:&[u8])->Result<bool>{
+ file.seek(SeekFrom::Start(a))?;
+ let mut h=Sha256::new();
+ let n=std::io::copy(&mut file.take(b-a),&mut h)?;
+ Ok(n==b-a && h.finalize().as_slice()==digest)
+}
+fn end(a:u64,n:u64)->u64{(a+BLOCK).min(n)}
+impl Run{
+ fn pending(&self,j:&Job,n:u64)->Result<Vec<u64>>{
+ let mut valid=std::collections::HashSet::new();let mut done=0;
+ let mut f=File::open(j.part())?;
+ for (a,b,h) in self.store.pieces(&j.id)?{
+ self.check()?;
+ if a<n && a%BLOCK==0 && b==end(a,n) && verified(&mut f,a,b,&h)?{valid.insert(a);done+=b-a;}
+ }
+ self.bytes.store(done,SeqCst);
+ ensure!(n<=16*1024_u64.pow(4),"File exceeds 16 TiB");
+ Ok((0..n).step_by(BLOCK as usize).filter(|a|!valid.contains(a)).collect())
+ }
+}
