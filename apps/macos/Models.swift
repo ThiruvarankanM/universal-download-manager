@@ -49,3 +49,17 @@ extension Download{
  }
  }
 }
+enum Scope:String,CaseIterable,Identifiable {
+ case all="All downloads",active="Active",queue="Queued",paused="Paused",failed="Needs attention",complete="Completed"
+ var id:String{rawValue}
+ var icon:String{switch self{
+ case .all:return "tray.full"
+ case .active:return "arrow.down.circle"
+ case .queue:return "clock"
+ case .paused:return "pause.circle"
+ case .failed:return "exclamationmark.circle"
+ case .complete:return "checkmark.circle"}}
+ func accepts(_ job:Download)->Bool{
+ switch self{case .all:return true;case .active:return job.busy;case .queue:return ["queued","waiting"].contains(job.state);default:return job.state==String(describing:self)}
+ }
+}
