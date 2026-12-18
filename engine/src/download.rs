@@ -23,3 +23,19 @@ fn digest(path:&std::path::Path,run:&Run)->Result<String>{
  loop{run.check()?;let n=file.read(&mut buf)?;if n==0{break} h.update(&buf[..n]);}
  Ok(hex::encode(h.finalize()))
 }
+impl Run{
+ fn publish(&self,j:&Job,n:u64)->Result<()>{
+ self.update(|x|{x.done=n;x.total=Some(n);x.status("verifying","Checking SHA-256")})?;
+ let file=OpenOptions::new().write(true).open(j.part())?;
+ file.set_len(n)?; file.sync_all()?;
+ let hash=digest(&j.part(),self)?;
+ self.update(|x|x.digest=hash.clone())?;
+ ensure!(j.expected.is_empty()||hash==j.expected,"SHA-256 mismatch. File held back.");
+ quarantine(j)?;
+ self.check()?;
+ self.update(|x|x.status("finalizing","Saving file"))?;
+ std::fs::hard_link(j.part(),&j.path).context("Cannot publish. Check name and filesystem support for hard links.")?;
+ std::fs::remove_file(j.part())?;
+ Ok(())
+ }
+}
