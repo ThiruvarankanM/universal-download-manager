@@ -57,3 +57,22 @@ impl Run{
  Ok(self.copy(&mut r,&mut f,size)?.0)
  }
 }
+impl Run{
+ fn fresh(&self,j:&mut Job)->Result<u64>{
+ let r=match self.request(j,Some((0,BLOCK))){
+ Err(e) if e.to_string().starts_with("File size or range")=>return self.single(j,self.request(j,None)?),
+ other=>other?
+ };
+ if r.status()==200{return self.single(j,r)}
+ let tag=header(&r,ETAG).to_string();
+ let text=header(&r,CONTENT_RANGE);
+ let n=text.rsplit('/').next().unwrap_or("").parse::<u64>()?;
+ let first=end(0,n);check_range(text,0,first)?;
+ if !strong(&tag){drop(r);return self.single(j,self.request(j,None)?);}
+ self.store.clear(&j.id)?;
+ j.tag=tag;j.total=Some(n);
+ self.update(|x|{x.tag=j.tag.clone();x.total=Some(n);x.note="Resumable".into()})?;
+ self.piece(j,r,0,first)?;
+ self.parallel(j,n)?; Ok(n)
+ }
+}
