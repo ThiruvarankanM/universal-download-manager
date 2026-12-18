@@ -1,128 +1,288 @@
-use crate::{model::*,store::Store};
-use anyhow::{Result,ensure,Context,bail};
-use std::{fs::{File,OpenOptions},io::{Read,Seek,SeekFrom,Write},sync::{Arc,Mutex,atomic::{AtomicBool,AtomicU64,Ordering::SeqCst}},time::{Instant,Duration},thread};
-use reqwest::{blocking::{Client,Response},header::*};
-use sha2::{Sha256,Digest};
-pub type Shared=Arc<Mutex<Job>>;
-pub const BLOCK:u64=1024*1024;
-pub struct Run{
- pub stop:AtomicBool,pub bytes:AtomicU64,pub job:Shared,pub store:Arc<Store>,pub client:Client,
- pub global:Arc<Limiter>,pub local:Limiter,pub streams:usize,pub retry:AtomicU64,pub seq:usize,
+use crate::{model::*, store::Store};
+use anyhow::{bail, ensure, Context, Result};
+use reqwest::{
+    blocking::{Client, Response},
+    header::*,
+};
+use sha2::{Digest, Sha256};
+use std::{
+    fs::{File, OpenOptions},
+    io::{Read, Seek, SeekFrom, Write},
+    sync::{
+        atomic::{AtomicBool, AtomicU64, Ordering::SeqCst},
+        Arc, Mutex,
+    },
+    thread,
+    time::{Duration, Instant},
+};
+pub type Shared = Arc<Mutex<Job>>;
+pub const BLOCK: u64 = 1024 * 1024;
+pub struct Run {
+    pub stop: AtomicBool,
+    pub bytes: AtomicU64,
+    pub job: Shared,
+    pub store: Arc<Store>,
+    pub client: Client,
+    pub global: Arc<Limiter>,
+    pub local: Limiter,
+    pub streams: usize,
+    pub retry: AtomicU64,
+    pub seq: usize,
 }
-impl Run{
- fn check(&self)->Result<()>{ensure!(!self.stop.load(SeqCst),"Paused"); Ok(())}
- fn update(&self,f:impl FnOnce(&mut Job))->Result<()>{
- let mut j=self.job.lock().unwrap(); f(&mut j);self.store.save(&j,self.seq)
- }
+impl Run {
+    fn check(&self) -> Result<()> {
+        ensure!(!self.stop.load(SeqCst), "Paused");
+        Ok(())
+    }
+    fn update(&self, f: impl FnOnce(&mut Job)) -> Result<()> {
+        let mut j = self.job.lock().unwrap();
+        f(&mut j);
+        self.store.save(&j, self.seq)
+    }
 }
-pub struct Limiter{pub rate:AtomicU64,next:Mutex<Instant>}
-impl Limiter{
- pub fn new(rate:u64)->Self{Self{rate:AtomicU64::new(rate),next:Mutex::new(Instant::now())}}
- fn take(&self,n:usize,run:&Run)->Result<()>{
- let rate=self.rate.load(SeqCst); if rate==0{return Ok(())}
- let due={let mut next=self.next.lock().unwrap();let t=(*next).max(Instant::now()); *next=t+Duration::from_secs_f64(n as f64/rate as f64);t};
- while Instant::now()<due && self.rate.load(SeqCst)==rate {run.check()?;thread::sleep(due.saturating_duration_since(Instant::now()).min(Duration::from_millis(40)));}
- Ok(())
- }
- pub fn set(&self,rate:u64){self.rate.store(rate,SeqCst);*self.next.lock().unwrap()=Instant::now();}
+pub struct Limiter {
+    pub rate: AtomicU64,
+    next: Mutex<Instant>,
 }
-pub fn client()->Result<Client>{
- Ok(Client::builder().connect_timeout(Duration::from_secs(12)).timeout(Duration::from_secs(25)).user_agent(concat!("UniversalDownloadManager/",env!("CARGO_PKG_VERSION"))).redirect(reqwest::redirect::Policy::custom(|a|{
- if a.previous().len()>=8 || (a.url().scheme()=="http" && a.previous().iter().any(|u|u.scheme()=="https")){a.error("Unsafe or excessive redirects")}else{a.follow()}
- })).build()?)
+impl Limiter {
+    pub fn new(rate: u64) -> Self {
+        Self {
+            rate: AtomicU64::new(rate),
+            next: Mutex::new(Instant::now()),
+        }
+    }
+    fn take(&self, n: usize, run: &Run) -> Result<()> {
+        let rate = self.rate.load(SeqCst);
+        if rate == 0 {
+            return Ok(());
+        }
+        let due = {
+            let mut next = self.next.lock().unwrap();
+            let t = (*next).max(Instant::now());
+            *next = t + Duration::from_secs_f64(n as f64 / rate as f64);
+            t
+        };
+        while Instant::now() < due && self.rate.load(SeqCst) == rate {
+            run.check()?;
+            thread::sleep(
+                due.saturating_duration_since(Instant::now())
+                    .min(Duration::from_millis(40)),
+            );
+        }
+        Ok(())
+    }
+    pub fn set(&self, rate: u64) {
+        self.rate.store(rate, SeqCst);
+        *self.next.lock().unwrap() = Instant::now();
+    }
 }
-fn header(r:&Response,k:HeaderName)->&str{r.headers().get(k).and_then(|h|h.to_str().ok()).unwrap_or("")}
-fn inspect(r:&Response,j:&Job)->Result<()>{
- let encoding=header(r,CONTENT_ENCODING);
- ensure!(encoding.is_empty()||encoding.eq_ignore_ascii_case("identity"),"Server returned encoded bytes. Choose a direct link.");
- let ext=j.path.extension().unwrap_or_default().to_string_lossy().to_lowercase();
- ensure!(!header(r,CONTENT_TYPE).to_ascii_lowercase().starts_with("text/html") || matches!(ext.as_str(),"htm"|"html"),"Received a web page. Check sign-in or replace the link.");
- Ok(())
+pub fn client() -> Result<Client> {
+    Ok(Client::builder()
+        .connect_timeout(Duration::from_secs(12))
+        .timeout(Duration::from_secs(25))
+        .user_agent(concat!(
+            "UniversalDownloadManager/",
+            env!("CARGO_PKG_VERSION")
+        ))
+        .redirect(reqwest::redirect::Policy::custom(|a| {
+            if a.previous().len() >= 8
+                || (a.url().scheme() == "http"
+                    && a.previous().iter().any(|u| u.scheme() == "https"))
+            {
+                a.error("Unsafe or excessive redirects")
+            } else {
+                a.follow()
+            }
+        }))
+        .build()?)
 }
-fn strong(tag:&str)->bool{tag.len()>=2&&tag.starts_with('"')&&tag.ends_with('"')&&!tag[1..tag.len()-1].contains('"')}
-impl Run{
- fn request(&self,j:&Job,range:Option<(u64,u64)>)->Result<Response>{
- self.check()?;
- let mut q=self.client.get(&j.url).header(ACCEPT_ENCODING,"identity");
- if let Some((a,b))=range{q=q.header(RANGE,format!("bytes={}-{}",a,b-1));if !j.tag.is_empty(){q=q.header(IF_RANGE,&j.tag);}}
- let r=q.send().map_err(|e|{if e.is_connect()||e.is_timeout(){self.retry.store(1,SeqCst);}anyhow::anyhow!("Cannot connect. Check network, TLS and proxy settings.")})?;
- match r.status().as_u16(){
- 200|206=>{inspect(&r,j)?;Ok(r)}
- 401|403=>bail!("Access expired or denied. Replace the link."),
- 416=>bail!("File size or range changed. Restart with a new link."),
- code @ (408|429|500..=599)=>{
- let text=header(&r,RETRY_AFTER);
- let seconds=text.parse::<u64>().ok().or_else(||httpdate::parse_http_date(text).ok()?.duration_since(std::time::SystemTime::now()).ok().map(|d|d.as_secs()+1)).unwrap_or(2);
- self.retry.fetch_max(seconds.clamp(1,86400),SeqCst);bail!("HTTP {code} · Server temporarily unavailable")
- }
- code=>bail!("HTTP {code} · Check the download link")
- }
- }
+fn header(r: &Response, k: HeaderName) -> &str {
+    r.headers()
+        .get(k)
+        .and_then(|h| h.to_str().ok())
+        .unwrap_or("")
 }
-impl Run{
- fn copy(&self,r:&mut Response,w:&mut File,max:Option<u64>)->Result<(u64,Vec<u8>)>{
- let mut buf=[0;32768];let mut n=0;let mut h=Sha256::new();
- loop{
- self.check()?;
- let len=r.read(&mut buf).map_err(|_|{self.retry.store(2,SeqCst);anyhow::anyhow!("Transfer interrupted")})?;
- if len==0{break;}
- n+=len as u64;ensure!(max.is_none_or(|m|n<=m),"Response exceeded expected length");
- self.local.take(len,self)?; self.global.take(len,self)?; self.check()?;
- w.write_all(&buf[..len]).context("Cannot write. Check disk space and permissions.")?;
- h.update(&buf[..len]);self.bytes.fetch_add(len as u64,SeqCst);
- }
- ensure!(max.is_none_or(|m|n==m),"Response ended early");Ok((n,h.finalize().to_vec()))
- }
+fn inspect(r: &Response, j: &Job) -> Result<()> {
+    let encoding = header(r, CONTENT_ENCODING);
+    ensure!(
+        encoding.is_empty() || encoding.eq_ignore_ascii_case("identity"),
+        "Server returned encoded bytes. Choose a direct link."
+    );
+    let ext = j
+        .path
+        .extension()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_lowercase();
+    ensure!(
+        !header(r, CONTENT_TYPE)
+            .to_ascii_lowercase()
+            .starts_with("text/html")
+            || matches!(ext.as_str(), "htm" | "html"),
+        "Received a web page. Check sign-in or replace the link."
+    );
+    Ok(())
 }
-fn verified(file:&mut File,a:u64,b:u64,digest:&[u8])->Result<bool>{
- file.seek(SeekFrom::Start(a))?;
- let mut h=Sha256::new();
- let n=std::io::copy(&mut file.take(b-a),&mut h)?;
- Ok(n==b-a && h.finalize().as_slice()==digest)
+fn strong(tag: &str) -> bool {
+    tag.len() >= 2
+        && tag.starts_with('"')
+        && tag.ends_with('"')
+        && !tag[1..tag.len() - 1].contains('"')
 }
-fn end(a:u64,n:u64)->u64{(a+BLOCK).min(n)}
-impl Run{
- fn pending(&self,j:&Job,n:u64)->Result<Vec<u64>>{
- let mut valid=std::collections::HashSet::new();let mut done=0;
- let mut f=File::open(j.part())?;
- for (a,b,h) in self.store.pieces(&j.id)?{
- self.check()?;
- if a<n && a%BLOCK==0 && b==end(a,n) && verified(&mut f,a,b,&h)?{valid.insert(a);done+=b-a;}
- }
- self.bytes.store(done,SeqCst);
- ensure!(n<=16*1024_u64.pow(4),"File exceeds 16 TiB");
- Ok((0..n).step_by(BLOCK as usize).filter(|a|!valid.contains(a)).collect())
- }
+impl Run {
+    fn request(&self, j: &Job, range: Option<(u64, u64)>) -> Result<Response> {
+        self.check()?;
+        let mut q = self.client.get(&j.url).header(ACCEPT_ENCODING, "identity");
+        if let Some((a, b)) = range {
+            q = q.header(RANGE, format!("bytes={}-{}", a, b - 1));
+            if !j.tag.is_empty() {
+                q = q.header(IF_RANGE, &j.tag);
+            }
+        }
+        let r = q.send().map_err(|e| {
+            if e.is_connect() || e.is_timeout() {
+                self.retry.store(1, SeqCst);
+            }
+            anyhow::anyhow!("Cannot connect. Check network, TLS and proxy settings.")
+        })?;
+        match r.status().as_u16() {
+            200 | 206 => {
+                inspect(&r, j)?;
+                Ok(r)
+            }
+            401 | 403 => bail!("Access expired or denied. Replace the link."),
+            416 => bail!("File size or range changed. Restart with a new link."),
+            code @ (408 | 429 | 500..=599) => {
+                let text = header(&r, RETRY_AFTER);
+                let seconds = text
+                    .parse::<u64>()
+                    .ok()
+                    .or_else(|| {
+                        httpdate::parse_http_date(text)
+                            .ok()?
+                            .duration_since(std::time::SystemTime::now())
+                            .ok()
+                            .map(|d| d.as_secs() + 1)
+                    })
+                    .unwrap_or(2);
+                self.retry.fetch_max(seconds.clamp(1, 86400), SeqCst);
+                bail!("HTTP {code} · Server temporarily unavailable")
+            }
+            code => bail!("HTTP {code} · Check the download link"),
+        }
+    }
 }
-impl Run{
- fn piece(&self,j:&Job,mut r:Response,a:u64,b:u64)->Result<()>{
- ensure!(r.status()==206 && strong(&j.tag) && header(&r,ETAG)==j.tag,"Source changed or ignored ranges. Restart separately.");
- ensure!(Some(check_range(header(&r,CONTENT_RANGE),a,b)?)==j.total,"Remote length changed");
- let mut w=OpenOptions::new().write(true).open(j.part())?;w.seek(SeekFrom::Start(a))?;
- let (_,digest)=self.copy(&mut r,&mut w,Some(b-a))?;
- w.sync_data()?;self.store.record(&j.id,a,b,&digest)
- }
+impl Run {
+    fn copy(&self, r: &mut Response, w: &mut File, max: Option<u64>) -> Result<(u64, Vec<u8>)> {
+        let mut buf = [0; 32768];
+        let mut n = 0;
+        let mut h = Sha256::new();
+        loop {
+            self.check()?;
+            let len = r.read(&mut buf).map_err(|_| {
+                self.retry.store(2, SeqCst);
+                anyhow::anyhow!("Transfer interrupted")
+            })?;
+            if len == 0 {
+                break;
+            }
+            n += len as u64;
+            ensure!(
+                max.is_none_or(|m| n <= m),
+                "Response exceeded expected length"
+            );
+            self.local.take(len, self)?;
+            self.global.take(len, self)?;
+            self.check()?;
+            w.write_all(&buf[..len])
+                .context("Cannot write. Check disk space and permissions.")?;
+            h.update(&buf[..len]);
+            self.bytes.fetch_add(len as u64, SeqCst);
+        }
+        ensure!(max.is_none_or(|m| n == m), "Response ended early");
+        Ok((n, h.finalize().to_vec()))
+    }
 }
-impl Run{
- fn parallel(&self,j:&Job,n:u64)->Result<()>{
- let work=self.pending(j,n)?;
- let next=std::sync::atomic::AtomicUsize::new(0);
- let errors=Mutex::new(None);
- thread::scope(|s|{
- for _ in 0..self.streams.min(work.len()){
- s.spawn(||{
- while !self.stop.load(SeqCst){
- let Some(&a)=work.get(next.fetch_add(1,SeqCst)) else{break};
- let b=end(a,n);
- if let Err(e)=self.request(j,Some((a,b))).and_then(|r|self.piece(j,r,a,b)){
- let mut err=errors.lock().unwrap(); if err.is_none(){*err=Some(e);}self.stop.store(true,SeqCst);break;
- }
- }
- });
- }
- });
- if let Some(e)=errors.into_inner().unwrap(){return Err(e)}
- ensure!(self.bytes.load(SeqCst)==n,"Incomplete coverage");Ok(())
- }
+fn verified(file: &mut File, a: u64, b: u64, digest: &[u8]) -> Result<bool> {
+    file.seek(SeekFrom::Start(a))?;
+    let mut h = Sha256::new();
+    let n = std::io::copy(&mut file.take(b - a), &mut h)?;
+    Ok(n == b - a && h.finalize().as_slice() == digest)
 }
-#[path="download.rs"] mod download;
+fn end(a: u64, n: u64) -> u64 {
+    (a + BLOCK).min(n)
+}
+impl Run {
+    fn pending(&self, j: &Job, n: u64) -> Result<Vec<u64>> {
+        let mut valid = std::collections::HashSet::new();
+        let mut done = 0;
+        let mut f = File::open(j.part())?;
+        for (a, b, h) in self.store.pieces(&j.id)? {
+            self.check()?;
+            if a < n && a % BLOCK == 0 && b == end(a, n) && verified(&mut f, a, b, &h)? {
+                valid.insert(a);
+                done += b - a;
+            }
+        }
+        self.bytes.store(done, SeqCst);
+        ensure!(n <= 16 * 1024_u64.pow(4), "File exceeds 16 TiB");
+        Ok((0..n)
+            .step_by(BLOCK as usize)
+            .filter(|a| !valid.contains(a))
+            .collect())
+    }
+}
+impl Run {
+    fn piece(&self, j: &Job, mut r: Response, a: u64, b: u64) -> Result<()> {
+        ensure!(
+            r.status() == 206 && strong(&j.tag) && header(&r, ETAG) == j.tag,
+            "Source changed or ignored ranges. Restart separately."
+        );
+        ensure!(
+            Some(check_range(header(&r, CONTENT_RANGE), a, b)?) == j.total,
+            "Remote length changed"
+        );
+        let mut w = OpenOptions::new().write(true).open(j.part())?;
+        w.seek(SeekFrom::Start(a))?;
+        let (_, digest) = self.copy(&mut r, &mut w, Some(b - a))?;
+        w.sync_data()?;
+        self.store.record(&j.id, a, b, &digest)
+    }
+}
+impl Run {
+    fn parallel(&self, j: &Job, n: u64) -> Result<()> {
+        let work = self.pending(j, n)?;
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let errors = Mutex::new(None);
+        thread::scope(|s| {
+            for _ in 0..self.streams.min(work.len()) {
+                s.spawn(|| {
+                    while !self.stop.load(SeqCst) {
+                        let Some(&a) = work.get(next.fetch_add(1, SeqCst)) else {
+                            break;
+                        };
+                        let b = end(a, n);
+                        if let Err(e) = self
+                            .request(j, Some((a, b)))
+                            .and_then(|r| self.piece(j, r, a, b))
+                        {
+                            let mut err = errors.lock().unwrap();
+                            if err.is_none() {
+                                *err = Some(e);
+                            }
+                            self.stop.store(true, SeqCst);
+                            break;
+                        }
+                    }
+                });
+            }
+        });
+        if let Some(e) = errors.into_inner().unwrap() {
+            return Err(e);
+        }
+        ensure!(self.bytes.load(SeqCst) == n, "Incomplete coverage");
+        Ok(())
+    }
+}
+#[path = "download.rs"]
+mod download;
