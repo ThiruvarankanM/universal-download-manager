@@ -87,3 +87,29 @@ with tempfile.TemporaryDirectory() as directory:
     finish(start('/big?changed','changed'),False)
     assert not (root/'changed').exists()
     print('PASS changed source',flush=True)
+    profile=root/'queue'
+    def launch():
+        return subprocess.Popen([engine,'serve',profile],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+    p=launch()
+    def send(**cmd):
+        p.stdin.write(json.dumps(cmd)+'\n')
+        p.stdin.flush()
+    def until(check):
+        for _ in range(200):
+            line=p.stdout.readline()
+            assert line
+            row=json.loads(line)
+            assert 'sensitive_query' not in line
+            if check(row):return row
+        raise AssertionError(row)
+    policy=until(lambda x:True)['policy']
+    policy.update(hold=True,limit=5_000_000)
+    send(op='policy',policy=policy)
+    until(lambda s:not s['allowed'])
+    link=base+'/big?sensitive_query'
+    send(op='add',url=link,path=str(root/'private.bin'))
+    jid=until(lambda s:s['jobs'])['jobs'][0]['id']
+    send(op='add',url=link,path=str(root/'other.bin'))
+    until(lambda s:'error' in s)
+    assert b'sensitive_query' not in (profile/'downloads.sqlite').read_bytes()
+    print('PASS hold, duplicate and redaction',flush=True)
