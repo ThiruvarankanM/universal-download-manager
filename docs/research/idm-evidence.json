@@ -1,0 +1,110 @@
+{
+  "file": "IDMan.exe",
+  "sha256": "8c7dd0642c2b8d5f3e12e762b718842ed54d26ae1567ad60a02c1b4fe7e8e099",
+  "import_evidence": "ev_5b753af4dc2d429d44520a67a041ed50768c08c58eb4a7aa8f74ccee15f73d34",
+  "string_evidence": "ev_6424abe77dbb649e48555fe2ad438487fd99b57b2bcc9746eda4ba3868f40f5a",
+  "format": "pe32",
+  "imports": [
+    "KERNEL32.dll",
+    "USER32.dll",
+    "GDI32.dll",
+    "COMDLG32.dll",
+    "ADVAPI32.dll",
+    "COMCTL32.dll",
+    "SHLWAPI.dll"
+  ],
+  "selected_strings": [
+    {
+      "offset": 3190420,
+      "byte_length": 57,
+      "encoding": "utf-8",
+      "length": 57,
+      "value": "SOFTWARE\\Google\\Chrome\\NativeMessagingHosts\\com.tonec.idm"
+    },
+    {
+      "offset": 3395732,
+      "byte_length": 12,
+      "encoding": "utf-8",
+      "length": 12,
+      "value": "sqlite3_open"
+    },
+    {
+      "offset": 3409808,
+      "byte_length": 24,
+      "encoding": "utf-8",
+      "length": 24,
+      "value": "Range: bytes=%I64d-%I64d"
+    },
+    {
+      "offset": 3432784,
+      "byte_length": 9,
+      "encoding": "utf-8",
+      "length": 9,
+      "value": "If-Range:"
+    },
+    {
+      "offset": 3478812,
+      "byte_length": 20,
+      "encoding": "utf-8",
+      "length": 20,
+      "value": "Openssl handshake ok"
+    },
+    {
+      "offset": 3790960,
+      "byte_length": 9,
+      "encoding": "utf-8",
+      "length": 9,
+      "value": "AfxWnd90s"
+    },
+    {
+      "offset": 3805568,
+      "byte_length": 10,
+      "encoding": "utf-8",
+      "length": 10,
+      "value": "mfcm90.dll"
+    },
+    {
+      "offset": 3834752,
+      "byte_length": 46,
+      "encoding": "utf-8",
+      "length": 46,
+      "value": "s:\\IDM_projects\\IDM_vs2008_2\\Release\\IDMan.pdb"
+    },
+    {
+      "offset": 4154460,
+      "byte_length": 13,
+      "encoding": "utf-8",
+      "length": 13,
+      "value": ".?AVCDialog@@"
+    },
+    {
+      "offset": 4154484,
+      "byte_length": 10,
+      "encoding": "utf-8",
+      "length": 10,
+      "value": ".?AVCWnd@@"
+    },
+    {
+      "offset": 4157860,
+      "byte_length": 13,
+      "encoding": "utf-8",
+      "length": 13,
+      "value": ".?AVCWinApp@@"
+    }
+  ],
+  "installer_manifest_entries": [
+    "<LNK84=NULL<P84=\"IDMGCExt.crx\">",
+    "<LNK126=NULL<P126=\"IDMMsgHost.exe\">",
+    "<LNK151=NULL<P151=\"libcrypto.dll\">",
+    "<LNK152=NULL<P152=\"libssl.dll\">"
+  ],
+  "delay_imports": [
+    "WS2_32.dll",
+    "WININET.dll",
+    "SHELL32.dll",
+    "oledlg.dll",
+    "ole32.dll",
+    "OLEAUT32.dll",
+    "OLEACC.dll"
+  ]
+}
