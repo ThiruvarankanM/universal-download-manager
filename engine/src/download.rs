@@ -10,3 +10,11 @@ fn prepare(j:&Job)->Result<()>{
  }
  Ok(())
 }
+#[cfg(target_os="macos")]
+fn quarantine(j:&Job)->Result<()>{
+ let mark=format!("0081;{:x};Universal Download Manager;{}",chrono::Utc::now().timestamp(),j.id);
+ xattr::set(j.part(),"com.apple.quarantine",mark.as_bytes()).context("Could not set quarantine metadata")?;
+ Ok(())
+}
+#[cfg(not(target_os="macos"))]
+fn quarantine(_: &Job)->Result<()>{Ok(())}
