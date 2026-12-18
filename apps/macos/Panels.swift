@@ -20,3 +20,25 @@ struct AddPanel:View{
  }
  }
 }
+extension AddPanel{
+ func choose(){
+ let p=NSOpenPanel();p.canChooseDirectories=true;p.canChooseFiles=false;p.canCreateDirectories=true
+ if p.runModal() == .OK,let url=p.url{folder=url.path}
+ }
+ func submit(){
+ guard valid else{return}
+ let paths=files
+ for (i,link) in urls.enumerated(){
+ m.send(["op":"add","url":link,"path":paths[i].path,"hash":paths.count==1 ? hash:""])
+ }
+ m.scope = .all;m.search="";m.input="";dismiss()
+ }
+ var destination:some View{
+ HStack{
+ Image(systemName:"folder.fill").foregroundStyle(.blue)
+ Text(folder).lineLimit(1).truncationMode(.middle)
+ Spacer()
+ Button("Choose…"){choose()}
+ }
+ }
+}
