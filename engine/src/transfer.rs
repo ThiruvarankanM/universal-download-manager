@@ -94,3 +94,12 @@ impl Run{
  Ok((0..n).step_by(BLOCK as usize).filter(|a|!valid.contains(a)).collect())
  }
 }
+impl Run{
+ fn piece(&self,j:&Job,mut r:Response,a:u64,b:u64)->Result<()>{
+ ensure!(r.status()==206 && strong(&j.tag) && header(&r,ETAG)==j.tag,"Source changed or ignored ranges. Restart separately.");
+ ensure!(Some(check_range(header(&r,CONTENT_RANGE),a,b)?)==j.total,"Remote length changed");
+ let mut w=OpenOptions::new().write(true).open(j.part())?;w.seek(SeekFrom::Start(a))?;
+ let (_,digest)=self.copy(&mut r,&mut w,Some(b-a))?;
+ w.sync_data()?;self.store.record(&j.id,a,b,&digest)
+ }
+}
