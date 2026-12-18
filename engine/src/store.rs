@@ -70,8 +70,14 @@ impl Store {
                 .encrypt(&nonce, j.url.as_bytes())
                 .map_err(|_| anyhow::anyhow!("Cannot encrypt source"))?,
         );
-        self.db.lock().unwrap().execute("INSERT INTO queue VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET seq=excluded.seq,job=excluded.job,source=excluded.source",params![j.id,seq,serde_json::to_string(j)?,data])?;
+        self.db.lock().unwrap().execute("INSERT INTO queue VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET job=excluded.job,source=excluded.source",params![j.id,seq,serde_json::to_string(j)?,data])?;
         Ok(())
+    }
+    pub fn reorder(&self,ids:&[String])->Result<()>{
+        let mut db=self.db.lock().unwrap();
+        let tx=db.transaction()?;
+        for (seq,id) in ids.iter().enumerate(){tx.execute("UPDATE queue SET seq=? WHERE id=?",params![seq,id])?;}
+        tx.commit()?; Ok(())
     }
     pub fn remove(&self, id: &str) -> Result<()> {
         self.db
