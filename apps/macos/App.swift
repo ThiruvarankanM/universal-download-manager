@@ -86,3 +86,18 @@ final class Delegate:NSObject,NSApplicationDelegate{
  MenuBarExtra("UDM",systemImage:"arrow.down.circle"){Tray(m:m)}
  }
 }
+struct Tray:View{
+ @ObservedObject var m:Manager
+ @Environment(\.openWindow) var openWindow
+ func show(){openWindow(id:"library");NSApp.activate(ignoringOtherApps:true)}
+ var body:some View{
+ Text("\(m.jobs.filter(\.busy).count) active · \(bytes(m.speed))/s")
+ ForEach(m.jobs.filter(\.busy).prefix(5)){j in Text("\(j.name) · \(Int(j.fraction*100))%")}
+ Divider()
+ Button("Show Downloads"){show()}
+ Button("Add Links…"){show();m.add()}
+ Button(m.policy.hold ? "Continue Queue":"Hold Queue"){m.toggleHold()}
+ Divider()
+ Button("Quit UDM"){NSApp.terminate(nil)}
+ }
+}
