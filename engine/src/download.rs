@@ -39,3 +39,11 @@ impl Run{
  Ok(())
  }
 }
+impl Run{
+ fn reconcile(&self,j:&Job)->Result<bool>{
+ if j.path.symlink_metadata().is_err(){return Ok(false)}
+ ensure!(j.path.symlink_metadata()?.is_file() && !j.digest.is_empty() && (j.expected.is_empty()||j.expected==j.digest) && digest(&j.path,self)?==j.digest,"Destination exists. Choose another name.");
+ if j.part().is_file() && digest(&j.part(),self)?==j.digest{std::fs::remove_file(j.part())?;}
+ Ok(true)
+ }
+}
