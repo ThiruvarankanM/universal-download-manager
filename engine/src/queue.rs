@@ -101,3 +101,28 @@ impl Queue{
  self.control(op,i,v)
  }
 }
+impl Queue{
+ fn control(&mut self,op:&str,i:usize,v:&Value)->Result<()>{
+ let job=self.jobs[i].clone();
+ let active=self.workers.iter_mut().find(|w|Arc::ptr_eq(&w.run.job,&job));
+ if op=="cap"{
+ let mut j=job.lock().unwrap();j.cap=v["cap"].as_u64().unwrap_or(0);
+ if let Some(w)=active{w.run.local.set(j.cap);}
+ return self.store.save(&j,i)
+ }
+ if let Some(w)=active{ensure!(op=="pause","Pause this job first"); w.pause(true);return Ok(())}
+ let mut j=job.lock().unwrap();
+ match op{
+ "pause" if j.state!="complete"=>j.status("paused",""),
+ "resume" if j.state!="complete"=>{j.retries=0;j.status("queued","");}
+ "remove"=>{if j.state!="complete" && j.part().exists(){std::fs::remove_file(j.part())?;}
+ self.store.remove(&j.id)?;drop(j);self.jobs.remove(i);return Ok(())}
+ "first"=>{drop(j);self.jobs.remove(i);self.jobs.insert(0,job);
+ for (seq,job) in self.jobs.iter().enumerate(){self.store.save(&job.lock().unwrap(),seq)?;}
+ for w in &mut self.workers{let _=&w.run;}
+ return Ok(())}
+ _=>bail!("Action unavailable")
+ }
+ self.store.save(&j,i)
+ }
+}
