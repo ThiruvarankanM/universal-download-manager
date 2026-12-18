@@ -79,3 +79,17 @@ extension Manager{
  NSApp.dockTile.badgeLabel=n>0 ? String(n):nil
  }
 }
+extension Manager{
+ func send(_ value:[String:Any]){
+ guard process.isRunning,let data=try? JSONSerialization.data(withJSONObject:value) else{return}
+ writer.async{do{try self.commands.fileHandleForWriting.write(contentsOf:data+Data([10]))}catch{DispatchQueue.main.async{self.error="Download engine unavailable."}}}
+ }
+ func action(_ op:String,_ job:Download){send(["op":op,"id":job.id])}
+ func configure(_ policy:Policy){
+ if let data=try? JSONEncoder().encode(policy),let p=try? JSONSerialization.jsonObject(with:data){send(["op":"policy","policy":p])}
+ }
+ func stop()->NSApplication.TerminateReply{
+ guard process.isRunning else{return .terminateNow}
+ quitting=true;send(["op":"quit"]);return .terminateLater
+ }
+}
