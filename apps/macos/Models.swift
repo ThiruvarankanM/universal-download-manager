@@ -26,3 +26,26 @@ extension Download{
  return t>=3600 ? "\(t/3600)h \(t/60%60)m left" : t>=60 ? "\(t/60)m \(t%60)s left":"\(t)s left"
  }
 }
+extension Download{
+ var label:String{
+ switch state{
+ case "complete":return expected.isEmpty ? "Downloaded":"Verified"
+ case "failed":return "Needs attention"
+ case "waiting":return "Retry at "+Date(timeIntervalSince1970:Double(retry_at)).formatted(date:.omitted,time:.standard)
+ case "queued":return "Queued"
+ default:return state.capitalized
+ }
+ }
+ var tint:Color{switch state{case "complete":return .green;case "failed":return .orange;case "paused","queued","waiting":return .secondary;default:return .accentColor}}
+ var symbol:String{
+ switch file.pathExtension.lowercased(){
+ case "zip","tar","gz","7z","rar":return "doc.zipper"
+ case "pkg","dmg","iso":return "shippingbox"
+ case "mp4","mov","m4v","mkv":return "film"
+ case "wav","mp3","flac":return "waveform"
+ case "jpg","png","webp":return "photo"
+ case "pdf","txt","csv":return "doc.text"
+ default:return "doc"
+ }
+ }
+}
