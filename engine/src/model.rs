@@ -37,3 +37,8 @@ impl Policy{
  !self.hold && if self.start==self.end {true} else if self.start<self.end {(self.start..self.end).contains(&h)} else {h>=self.start || h<self.end}
  }
 }
+pub fn check_range(value:&str,begin:u64,end:u64)->Result<u64>{
+ let (span,len)=value.strip_prefix("bytes ").and_then(|s|s.split_once('/')).ok_or_else(||anyhow::anyhow!("Missing Content-Range"))?;
+ let n=len.parse::<u64>()?;
+ ensure!(begin<end && end<=n && n<=i64::MAX as u64 && span==format!("{}-{}",begin,end-1),"Unexpected range bounds"); Ok(n)
+}
