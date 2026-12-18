@@ -1,0 +1,8 @@
+/target/
+/dist/
+/.build/
+.DS_Store
+*.sqlite*
+*.part
+*.xcuserstate
+__pycache__/
