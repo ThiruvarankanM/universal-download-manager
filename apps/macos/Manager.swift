@@ -62,3 +62,20 @@ extension Manager{
  }
  }
 }
+extension Manager{
+ func receive(_ snap:Snapshot){
+ if ready {
+ let previous=Set(jobs.filter{!$0.complete}.map(\.id))
+ for job in snap.jobs where job.complete && previous.contains(job.id){
+ if UserDefaults.standard.bool(forKey:"notify"){
+ let content=UNMutableNotificationContent()
+ content.title=job.label;content.body=job.name
+ UNUserNotificationCenter.current().add(UNNotificationRequest(identifier:job.id,content:content,trigger:nil))
+ }
+ }
+ }
+ jobs=snap.jobs;policy=snap.policy;allowed=snap.allowed;ready=true
+ let n=jobs.filter(\.busy).count
+ NSApp.dockTile.badgeLabel=n>0 ? String(n):nil
+ }
+}
