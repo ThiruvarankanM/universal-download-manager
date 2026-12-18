@@ -113,3 +113,17 @@ with tempfile.TemporaryDirectory() as directory:
     until(lambda s:'error' in s)
     assert b'sensitive_query' not in (profile/'downloads.sqlite').read_bytes()
     print('PASS hold, duplicate and redaction',flush=True)
+    policy.update(hold=False)
+    send(op='policy',policy=policy)
+    until(lambda s:s['jobs'][0]['done']>2_000_000)
+    send(op='pause',id=jid)
+    until(lambda s:s['jobs'][0]['state']=='paused')
+    send(op='quit')
+    assert p.wait(timeout=5)==0
+    p=launch()
+    snap=until(lambda s:True)
+    assert snap['policy']==policy and snap['jobs'][0]['state']=='paused'
+    send(op='remove',id=jid)
+    until(lambda s:not s['jobs'])
+    assert not (root/('.udm-'+jid+'.part')).exists()
+    print('PASS pause, relaunch and discard',flush=True)
