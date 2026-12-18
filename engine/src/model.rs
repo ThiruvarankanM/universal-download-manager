@@ -15,3 +15,13 @@ pub fn parse(url:&str)->Result<Url>{
  ensure!(matches!(u.scheme(),"http"|"https") && u.host().is_some() && u.username().is_empty() && u.password().is_none(),"Use HTTP(S) links without embedded credentials");
  u.set_fragment(None); Ok(u)
 }
+impl Job {
+ pub fn new(link:&str,path:&Path,hash:&str)->Result<Self>{
+ let url=parse(link)?;
+ let expected=hash.trim().to_lowercase();
+ ensure!(expected.is_empty() || expected.len()==64 && expected.bytes().all(|b|b.is_ascii_hexdigit()),"Expected SHA-256 must have 64 hexadecimal digits");
+ ensure!(path.is_absolute() && path.file_name().is_some() && path.parent().is_some_and(Path::is_dir),"Choose an existing destination folder");
+ ensure!(path.symlink_metadata().is_err(),"Destination already exists");
+ Ok(Self{id:uuid::Uuid::new_v4().to_string(),host:url.host_str().unwrap().to_string(),path:path.into(),state:"queued".into(),note:String::new(),total:None,done:0,speed:0,expected,digest:String::new(),tag:String::new(),queued:chrono::Utc::now().timestamp(),retries:0,retry_at:0,cap:0,url:url.into()})
+ }
+}
