@@ -52,7 +52,7 @@ impl Queue {
             policy,
             client: client()?,
             workers: vec![],
-            network_hold: false,
+            network_hold: std::env::var_os("UDM_WAIT_FOR_NETWORK").is_some(),
             quitting: false,
         })
     }

@@ -56,6 +56,11 @@ extension Manager {
     process.standardInput = commands
     process.executableURL = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/udm")
     process.arguments = ["serve", profile.path]
+    if UserDefaults.standard.bool(forKey:"avoidMetered"){
+      var env=ProcessInfo.processInfo.environment
+      env["UDM_WAIT_FOR_NETWORK"]="1"
+      process.environment=env
+    }
     process.terminationHandler = { [weak self] _ in
       DispatchQueue.main.async {
         guard let self else { return }
@@ -72,7 +77,6 @@ extension Manager {
       self.error = error.localizedDescription
       return
     }
-    if UserDefaults.standard.bool(forKey:"avoidMetered"){send(["op":"network","hold":true])}
     monitor.pathUpdateHandler={ [weak self] path in DispatchQueue.main.async{self?.applyNetwork(path)} }
     monitor.start(queue:DispatchQueue(label:"udm.network"))
     DispatchQueue.global(qos: .userInitiated).async {
