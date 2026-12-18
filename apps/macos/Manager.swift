@@ -93,3 +93,20 @@ extension Manager{
  quitting=true;send(["op":"quit"]);return .terminateLater
  }
 }
+extension Manager{
+ func add(_ value:String=""){
+ if panel == .add && !input.isEmpty && !value.isEmpty{input+="\n"+value}
+ else{input=value}
+ panel = .add
+ }
+ func paste(){
+ let text=NSPasteboard.general.string(forType:.string) ?? ""
+ add(text)
+ }
+ func handle(_ link:URL){
+ guard link.scheme=="udm",link.host=="add",let value=URLComponents(url:link,resolvingAgainstBaseURL:false)?.queryItems?.first(where:{$0.name=="url"})?.value,let url=URL(string:value),["http","https"].contains(url.scheme?.lowercased() ?? "") else{return}
+ add(value)
+ NSApp.activate(ignoringOtherApps:true)
+ }
+ func reveal(_ job:Download){NSWorkspace.shared.activateFileViewerSelecting([job.file])}
+}
