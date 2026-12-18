@@ -261,8 +261,8 @@ impl Run {
         let baseline = self.bytes.load(SeqCst);
         let sample = Mutex::new((Instant::now(), baseline, 0.0_f64));
         let indices: Vec<_> = (0..self.streams).collect();
+        let max = self.streams.min(work.len());
         thread::scope(|s| {
-            let max = self.streams.min(work.len());
             for index in &indices[..max] {
                 s.spawn(|| {
                     while !self.stop.load(SeqCst) {
