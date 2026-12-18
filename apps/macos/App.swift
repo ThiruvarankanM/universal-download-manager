@@ -68,3 +68,21 @@ struct Interactions:ViewModifier{
  .onChange(of:m.scope){_,_ in m.selected=nil}
  }
 }
+final class Delegate:NSObject,NSApplicationDelegate{
+ func applicationDidFinishLaunching(_ notification:Notification){Manager.shared.start();NSApp.activate(ignoringOtherApps:true)}
+ func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool{false}
+ func applicationShouldTerminate(_ sender:NSApplication)->NSApplication.TerminateReply{Manager.shared.stop()}
+}
+@main struct UDMApp:App{
+ @NSApplicationDelegateAdaptor(Delegate.self) var delegate
+ @StateObject var m=Manager.shared
+ var body:some Scene{
+ Window("Universal Download Manager",id:"library"){MainView(m:m)}
+ .defaultSize(width:1040,height:660)
+ .commands{
+ CommandGroup(replacing:.appSettings){Button("Transfer Settings…"){m.panel = .settings}.keyboardShortcut(",")}
+ CommandGroup(after:.pasteboard){Button("Add Links from Clipboard"){m.paste()}.keyboardShortcut("v",modifiers:[.command,.shift])}
+ }
+ MenuBarExtra("UDM",systemImage:"arrow.down.circle"){Tray(m:m)}
+ }
+}
