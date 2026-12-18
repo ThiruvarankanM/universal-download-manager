@@ -68,3 +68,17 @@ struct TransferRow:View{
  }.padding(.vertical,9).padding(.horizontal,6).contentShape(Rectangle())
  }
 }
+struct Actions:View{
+ @ObservedObject var m:Manager
+ let j:Download
+ var body:some View{
+ if j.canPause{Button("Pause"){m.action("pause",j)}}
+ if j.canResume{Button("Resume"){m.action("resume",j)}}
+ if !j.complete{Button("Move to front"){m.action("first",j)}}
+ if j.complete{Button("Show in Finder"){m.reveal(j)}}
+ if !j.digest.isEmpty{Button("Copy SHA-256"){NSPasteboard.general.clearContents();NSPasteboard.general.setString(j.digest,forType:.string)}}
+ if j.canResume{Button("Replace link in new download…"){m.add()}}
+ Divider()
+ Button(j.complete ? "Remove from history":"Discard download…",role:.destructive){m.removal=j}.disabled(j.busy)
+ }
+}
