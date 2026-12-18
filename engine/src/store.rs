@@ -62,3 +62,14 @@ impl Store{
  self.db.lock().unwrap().execute("REPLACE INTO settings VALUES(1,?)",[serde_json::to_string(p)?])?;Ok(())
  }
 }
+impl Store{
+ pub fn record(&self,id:&str,start:u64,end:u64,digest:&[u8])->Result<()>{
+ self.db.lock().unwrap().execute("REPLACE INTO pieces VALUES(?,?,?,?)",params![id,start,end,digest])?; Ok(())
+ }
+ pub fn clear(&self,id:&str)->Result<()>{self.db.lock().unwrap().execute("DELETE FROM pieces WHERE id=?",[id])?; Ok(())}
+ pub fn pieces(&self,id:&str)->Result<Vec<(u64,u64,Vec<u8>)>>{
+ let db=self.db.lock().unwrap();let mut q=db.prepare("SELECT start,stop,digest FROM pieces WHERE id=? ORDER BY start")?;
+ let rows=q.query_map([id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+ Ok(rows.collect::<rusqlite::Result<_>>()?)
+ }
+}
