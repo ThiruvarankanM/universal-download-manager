@@ -38,3 +38,22 @@ fn serve(path:&Path)->Result<()>{
  if q.quitting&&q.idle(){return Ok(())}
  }
 }
+fn get(args:&[String])->Result<()>{
+ let path=std::path::absolute(&args[3])?;
+ let dir=path.parent().unwrap().join(".udm");
+ let mut q=Queue::open(&dir)?;
+ let hash=args.get(4).map(String::as_str).unwrap_or("");
+ let url=model::parse(&args[2])?;
+ let mut found=false;
+ for item in q.snapshot()["jobs"].as_array().unwrap(){
+ if item["path"]==path.to_string_lossy().as_ref(){
+ let id=item["id"].as_str().unwrap();
+ if item["state"]=="complete" && !path.exists(){q.command(&json!({"op":"remove","id":id}))?;continue;}
+ q.check_source(id,url.as_str(),hash)?;
+ if item["state"]=="complete"{bail!("File already exists")}
+ q.command(&json!({"op":"resume","id":id}))?;found=true;
+ }else if item["state"]!="complete"{q.command(&json!({"op":"pause","id":item["id"]}))?;}
+ }
+ if !found{q.add(model::Job::new(&args[2],&path,hash)?)?;}
+ drive(q,&path)
+}
