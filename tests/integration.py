@@ -46,3 +46,17 @@ class Server(http.server.BaseHTTPRequestHandler):
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Server)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 base='http://127.0.0.1:'+str(server.server_port)
+with tempfile.TemporaryDirectory() as directory:
+    root=pathlib.Path(directory)
+    def start(route,filename,expected=''):
+        return subprocess.Popen([engine,'get',base+route,root/filename,expected],stderr=subprocess.PIPE,stdout=subprocess.PIPE)
+    def finish(proc,ok=True):
+        out,err=proc.communicate(timeout=45)
+        assert (proc.returncode==0)==ok,(err,out,proc.returncode)
+    for route in ['whole','small','weak','unknown','empty','bad','expired','login','hash']:
+        ok=route not in ['bad','expired','login','hash']
+        finish(start('/'+route,route,'0'*64 if route=='hash' else ''),ok)
+        file=root/route
+        assert file.exists()==ok,route
+        if ok:assert file.read_bytes()==(b'' if route=='empty' else data*3+data[:111])
+        print('PASS',route,flush=True)
