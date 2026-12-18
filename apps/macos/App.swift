@@ -126,6 +126,9 @@ struct Interactions: ViewModifier {
 final class Delegate: NSObject, NSApplicationDelegate {
   func applicationDidFinishLaunching(_ notification: Notification) {
     Manager.shared.start()
+    #if SMOKE
+    startSmokeTest()
+    #endif
     NSApp.activate(ignoringOtherApps: true)
   }
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }

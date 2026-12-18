@@ -20,8 +20,12 @@ final class Manager: ObservableObject {
   @Published var ready = false
   @Published var inspector = true
   @Published var removal: Download?
+  #if SMOKE
+  let profile = URL(fileURLWithPath: ProcessInfo.processInfo.environment["UDM_TEST_DIR"]!)
+  #else
   let profile = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     .appendingPathComponent("Universal Download Manager")
+  #endif
   let process = Process()
   let commands = Pipe()
   private let writer = DispatchQueue(label: "udm.writer")
