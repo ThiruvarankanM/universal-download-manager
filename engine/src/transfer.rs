@@ -254,10 +254,17 @@ impl Run {
         let work = self.pending(j, n)?;
         let next = std::sync::atomic::AtomicUsize::new(0);
         let errors = Mutex::new(None);
+        let window=std::sync::atomic::AtomicUsize::new(1);
+        let baseline=self.bytes.load(SeqCst);
+        let sample=Mutex::new((Instant::now(),baseline,0.0_f64));
+        let indices:Vec<_>=(0..self.streams).collect();
         thread::scope(|s| {
-            for _ in 0..self.streams.min(work.len()) {
+            let max=self.streams.min(work.len());
+            for index in &indices[..max] {
                 s.spawn(|| {
                     while !self.stop.load(SeqCst) {
+                        if next.load(SeqCst)>=work.len(){break;}
+                        if *index>=window.load(SeqCst) {thread::sleep(Duration::from_millis(15));continue;}
                         let Some(&a) = work.get(next.fetch_add(1, SeqCst)) else {
                             break;
                         };
@@ -272,6 +279,18 @@ impl Run {
                             }
                             self.stop.store(true, SeqCst);
                             break;
+                        }
+                        let mut state=sample.lock().unwrap();
+                        let elapsed=state.0.elapsed().as_secs_f64();
+                        let current=window.load(SeqCst);
+                        let bytes=self.bytes.load(SeqCst);
+                        if elapsed>=0.65 || (state.2==0.0 && bytes>baseline) {
+                            let rate=(bytes-state.1) as f64 / elapsed.max(0.001);
+                            let new=if state.2==0.0 || rate>state.2*1.10{(current*2).min(max)}
+                            else if rate<state.2*0.75{(current/2).max(1)}
+                            else{current};
+                            window.store(new,SeqCst);
+                            *state=(Instant::now(),bytes,rate);
                         }
                     }
                 });
