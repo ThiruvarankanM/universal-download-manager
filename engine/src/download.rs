@@ -126,9 +126,11 @@ impl Run {
             return self.single(j, self.request(j, None)?);
         }
         self.store.clear(&j.id)?;
+        j.resource=hex::encode(Sha256::digest(r.url().as_str().as_bytes()));
         j.tag = tag;
         j.total = Some(n);
         self.update(|x| {
+            x.resource=j.resource.clone();
             x.tag = j.tag.clone();
             x.total = Some(n);
             x.note = "Resumable".into()

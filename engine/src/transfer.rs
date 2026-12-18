@@ -235,7 +235,7 @@ impl Run {
 impl Run {
     fn piece(&self, j: &Job, mut r: Response, a: u64, b: u64) -> Result<()> {
         ensure!(
-            r.status() == 206 && strong(&j.tag) && header(&r, ETAG) == j.tag,
+            r.status() == 206 && j.resource==hex::encode(Sha256::digest(r.url().as_str().as_bytes())) && strong(&j.tag) && header(&r, ETAG) == j.tag,
             "Source changed or ignored ranges. Restart separately."
         );
         ensure!(
