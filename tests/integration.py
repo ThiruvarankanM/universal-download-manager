@@ -81,3 +81,9 @@ with tempfile.TemporaryDirectory() as directory:
     assert not saved.intersection(requests)
     assert sum(b-a for a,b in requests)==size-len(saved)*len(data)
     print('PASS resume',len(saved),'MiB reused,',len(requests),'requests',flush=True)
+    interrupt('changed')
+    tag='"version2"'
+    data=bytes(reversed(data))
+    finish(start('/big?changed','changed'),False)
+    assert not (root/'changed').exists()
+    print('PASS changed source',flush=True)
