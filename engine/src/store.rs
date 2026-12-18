@@ -53,3 +53,12 @@ impl Store{
  }Ok(list)
  }
 }
+impl Store{
+ pub fn policy(&self)->Result<Policy>{
+ let raw:Option<String>=self.db.lock().unwrap().query_row("SELECT config FROM settings WHERE id=1",[],|r|r.get(0)).optional()?;
+ Ok(raw.map(|s|serde_json::from_str(&s)).transpose()?.unwrap_or_default())
+ }
+ pub fn configure(&self,p:&Policy)->Result<()>{
+ self.db.lock().unwrap().execute("REPLACE INTO settings VALUES(1,?)",[serde_json::to_string(p)?])?;Ok(())
+ }
+}
