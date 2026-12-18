@@ -59,3 +59,18 @@ impl Run{
  }
  }
 }
+impl Run{
+ fn copy(&self,r:&mut Response,w:&mut File,max:Option<u64>)->Result<(u64,Vec<u8>)>{
+ let mut buf=[0;32768];let mut n=0;let mut h=Sha256::new();
+ loop{
+ self.check()?;
+ let len=r.read(&mut buf).map_err(|_|{self.retry.store(2,SeqCst);anyhow::anyhow!("Transfer interrupted")})?;
+ if len==0{break;}
+ n+=len as u64;ensure!(max.is_none_or(|m|n<=m),"Response exceeded expected length");
+ self.local.take(len,self)?; self.global.take(len,self)?; self.check()?;
+ w.write_all(&buf[..len]).context("Cannot write. Check disk space and permissions.")?;
+ h.update(&buf[..len]);self.bytes.fetch_add(len as u64,SeqCst);
+ }
+ ensure!(max.is_none_or(|m|n==m),"Response ended early");Ok((n,h.finalize().to_vec()))
+ }
+}
