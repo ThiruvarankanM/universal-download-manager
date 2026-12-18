@@ -253,7 +253,15 @@ impl Queue {
     }
 }
 impl Queue {
-    fn reorder(&self)->Result<()> {self.store.reorder(&self.jobs.iter().map(|j|j.lock().unwrap().id.clone()).collect::<Vec<_>>())}
+    fn reorder(&self) -> Result<()> {
+        self.store.reorder(
+            &self
+                .jobs
+                .iter()
+                .map(|j| j.lock().unwrap().id.clone())
+                .collect::<Vec<_>>(),
+        )
+    }
     fn control(&mut self, op: &str, i: usize, v: &Value) -> Result<()> {
         let job = self.jobs[i].clone();
         let active = self

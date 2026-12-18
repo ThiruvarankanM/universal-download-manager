@@ -16,7 +16,8 @@ pub struct Job {
     pub expected: String,
     pub digest: String,
     pub tag: String,
-    #[serde(default)] pub resource: String,
+    #[serde(default)]
+    pub resource: String,
     pub queued: i64,
     pub retries: u8,
     pub retry_at: i64,

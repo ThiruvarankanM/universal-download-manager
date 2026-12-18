@@ -107,8 +107,8 @@ impl Run {
 }
 impl Run {
     fn fresh(&self, j: &mut Job) -> Result<u64> {
-        if self.streams==1 || j.host=="github.com" {
-            return self.single(j,self.request(j,None)?)
+        if self.streams == 1 || j.host == "github.com" {
+            return self.single(j, self.request(j, None)?);
         }
         let r = match self.request(j, Some((0, BLOCK))) {
             Err(e) if e.to_string().starts_with("File size or range") => {
@@ -129,11 +129,11 @@ impl Run {
             return self.single(j, self.request(j, None)?);
         }
         self.store.clear(&j.id)?;
-        j.resource=hex::encode(Sha256::digest(r.url().as_str().as_bytes()));
+        j.resource = hex::encode(Sha256::digest(r.url().as_str().as_bytes()));
         j.tag = tag;
         j.total = Some(n);
         self.update(|x| {
-            x.resource=j.resource.clone();
+            x.resource = j.resource.clone();
             x.tag = j.tag.clone();
             x.total = Some(n);
             x.note = "Resumable".into()
