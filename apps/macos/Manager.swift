@@ -1,112 +1,158 @@
 import SwiftUI
 import UserNotifications
 
-enum Panel:String,Identifiable {case add,settings;var id:String{rawValue}}
-final class Manager:ObservableObject {
- static let shared=Manager()
- @Published var jobs=[Download]()
- @Published var policy=Policy()
- @Published var allowed=true
- @Published var panel:Panel?
- @Published var selected:String?
- @Published var search=""
- @Published var scope=Scope.all
- @Published var error=""
- @Published var input=""
- @Published var history=Array(repeating:0,count:50)
- @Published var ready=false
- @Published var inspector=true
- @Published var removal:Download?
- let profile=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("Universal Download Manager")
- let process=Process()
- let commands=Pipe()
- private let writer=DispatchQueue(label:"udm.writer")
- var quitting=false
- var current:Download?{jobs.first{$0.id==selected}}
- var speed:Int{jobs.reduce(0){$0+$1.speed}}
- var filtered:[Download]{jobs.filter{scope.accepts($0) && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) || $0.host.localizedCaseInsensitiveContains(search))}}
+enum Panel: String, Identifiable {
+  case add, settings
+  var id: String { rawValue }
 }
-extension Manager{
- func start(){
- let output=Pipe()
- process.standardOutput=output
- process.standardInput=commands
- process.executableURL=Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/udm")
- process.arguments=["serve",profile.path]
- process.terminationHandler={ [weak self] _ in
- DispatchQueue.main.async{
- guard let self else{return}
- self.ready=false
- if self.quitting {NSApp.reply(toApplicationShouldTerminate:true)}
- else {self.error="Download service stopped. Quit and reopen UDM. Check that another copy is not running."}
- }
- }
- do{try process.run()}catch{self.error=error.localizedDescription;return}
- DispatchQueue.global(qos:.userInitiated).async{
- var buffer=Data()
- while true{
- let chunk=output.fileHandleForReading.availableData
- if chunk.isEmpty{break}
- buffer.append(chunk)
- while let index=buffer.firstIndex(of:10){
- let data=buffer.prefix(upTo:index)
- buffer.removeSubrange(...index)
- if let snap=try? JSONDecoder().decode(Snapshot.self,from:data){DispatchQueue.main.async{self.receive(snap)}}
- else if let message=try? JSONDecoder().decode([String:String].self,from:data)["error"]{DispatchQueue.main.async{self.error=message}}
- }
- }
- }
- Timer.scheduledTimer(withTimeInterval:1,repeats:true){[weak self] _ in
- guard let self else{return}
- self.history=Array(self.history.dropFirst())+[self.speed]
- }
- }
+final class Manager: ObservableObject {
+  static let shared = Manager()
+  @Published var jobs = [Download]()
+  @Published var policy = Policy()
+  @Published var allowed = true
+  @Published var panel: Panel?
+  @Published var selected: String?
+  @Published var search = ""
+  @Published var scope = Scope.all
+  @Published var error = ""
+  @Published var input = ""
+  @Published var history = Array(repeating: 0, count: 50)
+  @Published var ready = false
+  @Published var inspector = true
+  @Published var removal: Download?
+  let profile = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    .appendingPathComponent("Universal Download Manager")
+  let process = Process()
+  let commands = Pipe()
+  private let writer = DispatchQueue(label: "udm.writer")
+  var quitting = false
+  var current: Download? { jobs.first { $0.id == selected } }
+  var speed: Int { jobs.reduce(0) { $0 + $1.speed } }
+  var filtered: [Download] {
+    jobs.filter {
+      scope.accepts($0)
+        && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)
+          || $0.host.localizedCaseInsensitiveContains(search))
+    }
+  }
 }
-extension Manager{
- func receive(_ snap:Snapshot){
- if ready {
- let previous=Set(jobs.filter{!$0.complete}.map(\.id))
- for job in snap.jobs where job.complete && previous.contains(job.id){
- if UserDefaults.standard.bool(forKey:"notify"){
- let content=UNMutableNotificationContent()
- content.title=job.label;content.body=job.name
- UNUserNotificationCenter.current().add(UNNotificationRequest(identifier:job.id,content:content,trigger:nil))
- }
- }
- }
- jobs=snap.jobs;policy=snap.policy;allowed=snap.allowed;ready=true
- let n=jobs.filter(\.busy).count
- NSApp.dockTile.badgeLabel=n>0 ? String(n):nil
- }
+extension Manager {
+  func start() {
+    let output = Pipe()
+    process.standardOutput = output
+    process.standardInput = commands
+    process.executableURL = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/udm")
+    process.arguments = ["serve", profile.path]
+    process.terminationHandler = { [weak self] _ in
+      DispatchQueue.main.async {
+        guard let self else { return }
+        self.ready = false
+        if self.quitting {
+          NSApp.reply(toApplicationShouldTerminate: true)
+        } else {
+          self.error =
+            "Download service stopped. Quit and reopen UDM. Check that another copy is not running."
+        }
+      }
+    }
+    do { try process.run() } catch {
+      self.error = error.localizedDescription
+      return
+    }
+    DispatchQueue.global(qos: .userInitiated).async {
+      var buffer = Data()
+      while true {
+        let chunk = output.fileHandleForReading.availableData
+        if chunk.isEmpty { break }
+        buffer.append(chunk)
+        while let index = buffer.firstIndex(of: 10) {
+          let data = buffer.prefix(upTo: index)
+          buffer.removeSubrange(...index)
+          if let snap = try? JSONDecoder().decode(Snapshot.self, from: data) {
+            DispatchQueue.main.async { self.receive(snap) }
+          } else if let message = try? JSONDecoder().decode([String: String].self, from: data)[
+            "error"]
+          {
+            DispatchQueue.main.async { self.error = message }
+          }
+        }
+      }
+    }
+    Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+      guard let self else { return }
+      self.history = Array(self.history.dropFirst()) + [self.speed]
+    }
+  }
 }
-extension Manager{
- func send(_ value:[String:Any]){
- guard process.isRunning,let data=try? JSONSerialization.data(withJSONObject:value) else{return}
- writer.async{do{try self.commands.fileHandleForWriting.write(contentsOf:data+Data([10]))}catch{DispatchQueue.main.async{self.error="Download engine unavailable."}}}
- }
- func action(_ op:String,_ job:Download){send(["op":op,"id":job.id])}
- func configure(_ policy:Policy){
- if let data=try? JSONEncoder().encode(policy),let p=try? JSONSerialization.jsonObject(with:data){send(["op":"policy","policy":p])}
- }
- func stop()->NSApplication.TerminateReply{
- guard process.isRunning else{return .terminateNow}
- quitting=true;send(["op":"quit"]);return .terminateLater
- }
+extension Manager {
+  func receive(_ snap: Snapshot) {
+    if ready {
+      let previous = Set(jobs.filter { !$0.complete }.map(\.id))
+      for job in snap.jobs where job.complete && previous.contains(job.id) {
+        if UserDefaults.standard.bool(forKey: "notify") {
+          let content = UNMutableNotificationContent()
+          content.title = job.label
+          content.body = job.name
+          UNUserNotificationCenter.current().add(
+            UNNotificationRequest(identifier: job.id, content: content, trigger: nil))
+        }
+      }
+    }
+    jobs = snap.jobs
+    policy = snap.policy
+    allowed = snap.allowed
+    ready = true
+    let n = jobs.filter(\.busy).count
+    NSApp.dockTile.badgeLabel = n > 0 ? String(n) : nil
+  }
 }
-extension Manager{
- func add(_ value:String=""){
- if panel == .add && !input.isEmpty && !value.isEmpty{input+="\n"+value}
- else{input=value}
- panel = .add
- }
- func paste(){
- let text=NSPasteboard.general.string(forType:.string) ?? ""
- add(text)
- }
- func handle(_ link:URL){
- guard link.scheme=="udm",link.host=="add",let value=URLComponents(url:link,resolvingAgainstBaseURL:false)?.queryItems?.first(where:{$0.name=="url"})?.value,let url=URL(string:value),["http","https"].contains(url.scheme?.lowercased() ?? "") else{return}
- add(value)
- NSApp.activate(ignoringOtherApps:true)
- }
- func reveal(_ job:Download){NSWorkspace.shared.activateFileViewerSelecting([job.file])}
+extension Manager {
+  func send(_ value: [String: Any]) {
+    guard process.isRunning, let data = try? JSONSerialization.data(withJSONObject: value) else {
+      return
+    }
+    writer.async {
+      do { try self.commands.fileHandleForWriting.write(contentsOf: data + Data([10])) } catch {
+        DispatchQueue.main.async { self.error = "Download engine unavailable." }
+      }
+    }
+  }
+  func action(_ op: String, _ job: Download) { send(["op": op, "id": job.id]) }
+  func configure(_ policy: Policy) {
+    if let data = try? JSONEncoder().encode(policy),
+      let p = try? JSONSerialization.jsonObject(with: data)
+    {
+      send(["op": "policy", "policy": p])
+    }
+  }
+  func stop() -> NSApplication.TerminateReply {
+    guard process.isRunning else { return .terminateNow }
+    quitting = true
+    send(["op": "quit"])
+    return .terminateLater
+  }
+}
+extension Manager {
+  func add(_ value: String = "") {
+    if panel == .add && !input.isEmpty && !value.isEmpty {
+      input += "\n" + value
+    } else {
+      input = value
+    }
+    panel = .add
+  }
+  func paste() {
+    let text = NSPasteboard.general.string(forType: .string) ?? ""
+    add(text)
+  }
+  func handle(_ link: URL) {
+    guard link.scheme == "udm", link.host == "add",
+      let value = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?.first(
+        where: { $0.name == "url" })?.value, let url = URL(string: value),
+      ["http", "https"].contains(url.scheme?.lowercased() ?? "")
+    else { return }
+    add(value)
+    NSApp.activate(ignoringOtherApps: true)
+  }
+  func reveal(_ job: Download) { NSWorkspace.shared.activateFileViewerSelecting([job.file]) }
 }
