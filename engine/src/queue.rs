@@ -39,3 +39,17 @@ impl Queue{
  self.workers.push(Worker{run,handle,last:0,time:Instant::now(),manual:None});Ok(())
  }
 }
+impl Worker{
+ fn pause(&mut self,manual:bool){
+ if self.manual!=Some(true){self.manual=Some(manual);}
+ self.run.stop.store(true,SeqCst); self.run.job.lock().unwrap().status("pausing","Finishing writes");
+ }
+ fn sample(&mut self){
+ let mut j=self.run.job.lock().unwrap();
+ if j.state=="downloading"{
+ let now=self.run.bytes.load(SeqCst);let elapsed=self.time.elapsed().as_secs_f64();
+ j.done=now;
+ if elapsed>=0.6 {j.speed=(now.saturating_sub(self.last) as f64/elapsed) as u64;self.time=Instant::now();self.last=now;}
+ }
+ }
+}
