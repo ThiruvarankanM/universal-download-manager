@@ -32,3 +32,12 @@ impl Store{
  Ok(Self{db:Mutex::new(db),key,_lock:guard})
  }
 }
+impl Store{
+ pub fn save(&self,j:&Job,seq:usize)->Result<()>{
+ let nonce=ChaCha20Poly1305::generate_nonce(&mut OsRng);
+ let mut data=nonce.to_vec();
+ data.extend(self.key.encrypt(&nonce,j.url.as_bytes()).map_err(|_|anyhow::anyhow!("Cannot encrypt source"))?);
+ self.db.lock().unwrap().execute("INSERT INTO queue VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET seq=excluded.seq,job=excluded.job,source=excluded.source",params![j.id,seq,serde_json::to_string(j)?,data])?;Ok(())
+ }
+ pub fn remove(&self,id:&str)->Result<()>{self.db.lock().unwrap().execute("DELETE FROM queue WHERE id=?",[id])?;Ok(())}
+}
