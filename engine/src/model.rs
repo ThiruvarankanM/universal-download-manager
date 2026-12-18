@@ -29,3 +29,11 @@ impl Job{
  pub fn part(&self)->PathBuf{self.path.with_file_name(format!(".udm-{}.part",self.id))}
  pub fn status(&mut self,state:&str,note:&str){self.state=state.to_string();self.note=note.to_string();self.speed=0;}
 }
+#[derive(Serialize,Deserialize,Clone,Debug)]
+pub struct Policy{pub slots:usize,pub streams:usize,pub limit:u64,pub start:i32,pub end:i32,pub hold:bool}
+impl Default for Policy{fn default()->Self{Self{slots:3,streams:4,limit:0,start:0,end:0,hold:false}}}
+impl Policy{
+ pub fn allows(&self,h:i32)->bool{
+ !self.hold && if self.start==self.end {true} else if self.start<self.end {(self.start..self.end).contains(&h)} else {h>=self.start || h<self.end}
+ }
+}
