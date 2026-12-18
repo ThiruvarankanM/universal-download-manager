@@ -1,11 +1,12 @@
 import SwiftUI
+typealias LocalState<T> = SwiftUI.State<T>
 import UserNotifications
 struct AddPanel:View{
  @ObservedObject var m:Manager
  @Environment(\.dismiss) var dismiss
  @AppStorage("folder") var folder=FileManager.default.urls(for:.downloadsDirectory,in:.userDomainMask)[0].path
- @State var hash=""
- @State var name=""
+ @LocalState var hash=""
+ @LocalState var name=""
  var urls:[String]{m.input.split(whereSeparator:{$0.isWhitespace}).map(String.init)}
  var valid:Bool{!urls.isEmpty && urls.count<=100 && Set(urls).count==urls.count && urls.allSatisfy{
  guard let u=URL(string:$0),["http","https"].contains(u.scheme?.lowercased() ?? ""),u.host != nil,u.user==nil,u.password==nil else{return false}
@@ -74,7 +75,7 @@ extension AddPanel{
 }
 struct Preferences:View{
  @ObservedObject var m:Manager
- @State var p:Policy
+ @LocalState var p:Policy
  @Environment(\.dismiss) var dismiss
  @AppStorage("notify") var notify=false
  var body:some View{
