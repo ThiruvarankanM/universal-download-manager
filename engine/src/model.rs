@@ -46,3 +46,8 @@ pub fn check_range(value:&str,begin:u64,end:u64)->Result<u64>{
  assert_eq!(check_range("bytes 4294967296-4294967299/4294967300",1<<32,(1<<32)+4).unwrap(),4294967300);
  for v in ["bytes 0-4/5","bytes 0-3/2","bytes */4","bytes 0-3/*"]{assert!(check_range(v,0,4).is_err());}
 }
+#[test]fn hours(){
+ let mut p=Policy{start:23,end:6,..Default::default()};
+ assert!(p.allows(0)&&p.allows(23)&&!p.allows(6));
+ p.hold=true;assert!(!p.allows(0));
+}
