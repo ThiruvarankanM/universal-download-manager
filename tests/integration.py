@@ -127,3 +127,10 @@ with tempfile.TemporaryDirectory() as directory:
     until(lambda s:not s['jobs'])
     assert not (root/('.udm-'+jid+'.part')).exists()
     print('PASS pause, relaunch and discard',flush=True)
+    send(op='add',url=base+'/throttle',path=str(root/'later'))
+    job=until(lambda s:s['jobs'][0]['state']=='waiting')['jobs'][0]
+    assert job['retry_at']>=int(time.time())+55
+    send(op='quit')
+    p.communicate(timeout=5)
+    server.shutdown()
+    print('PASS Retry-After')
