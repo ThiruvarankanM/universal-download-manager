@@ -63,3 +63,19 @@ enum Scope:String,CaseIterable,Identifiable {
  switch self{case .all:return true;case .active:return job.busy;case .queue:return ["queued","waiting"].contains(job.state);default:return job.state==String(describing:self)}
  }
 }
+func safeName(_ raw:String)->String{
+ let clean=raw.components(separatedBy:CharacterSet(charactersIn:"/:\\").union(.controlCharacters)).joined(separator:"-").trimmingCharacters(in:CharacterSet(charactersIn:". ").union(.whitespacesAndNewlines))
+ return clean.isEmpty ? "Download":String(clean.prefix(160))
+}
+func unused(_ name:String,in folder:URL,taken:Set<String>)->URL{
+ let first=folder.appendingPathComponent(safeName(name))
+ var file=first
+ var i=1
+ while taken.contains(file.path.lowercased()) || FileManager.default.fileExists(atPath:file.path){
+ let stem=first.deletingPathExtension().lastPathComponent
+ let suffix=first.pathExtension.isEmpty ? "" : "."+first.pathExtension
+ file=folder.appendingPathComponent("\(stem) (\(i))\(suffix)")
+ i+=1
+ }
+ return file
+}
