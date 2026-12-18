@@ -30,3 +30,12 @@ impl Queue{
  fn allowed(&self)->bool{self.policy.allows(Local::now().hour() as i32)}
  pub fn idle(&self)->bool{self.workers.is_empty()}
 }
+impl Queue{
+ fn launch(&mut self,i:usize)->Result<()>{
+ let job=self.jobs[i].clone();
+ let cap={let mut j=job.lock().unwrap();j.status("downloading","Connecting");self.store.save(&j,i)?;j.cap};
+ let run=Arc::new(Run{job,store:self.store.clone(),stop:AtomicBool::new(false),bytes:AtomicU64::new(0),retry:AtomicU64::new(0),global:self.limit.clone(),local:Limiter::new(cap),streams:self.policy.streams,client:self.client.clone(),seq:i});
+ let r=run.clone();let handle=thread::spawn(move||r.execute());
+ self.workers.push(Worker{run,handle,last:0,time:Instant::now(),manual:None});Ok(())
+ }
+}
