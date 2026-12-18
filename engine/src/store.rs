@@ -10,3 +10,13 @@ fn lock(dir:&Path)->Result<File>{
  let f=OpenOptions::new().read(true).write(true).create(true).truncate(false).open(dir.join("engine.lock"))?;
  fs2::FileExt::try_lock_exclusive(&f).context("Another engine is using this profile")?;Ok(f)
 }
+fn key(dir:&Path)->Result<ChaCha20Poly1305>{
+ let path=dir.join("source.key");
+ if !path.exists(){
+ let mut opts=OpenOptions::new();
+ opts.write(true).create_new(true);
+ #[cfg(unix)]{use std::os::unix::fs::OpenOptionsExt; opts.mode(0o600);}
+ let mut f=opts.open(&path)?;f.write_all(&ChaCha20Poly1305::generate_key(&mut OsRng))?; f.sync_all()?;
+ }
+ ChaCha20Poly1305::new_from_slice(&fs::read(path)?).map_err(|_|anyhow::anyhow!("Invalid profile key"))
+}
