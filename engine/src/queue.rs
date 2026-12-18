@@ -85,3 +85,19 @@ impl Queue{
  }Ok(())
  }
 }
+impl Queue{
+ pub fn command(&mut self,v:&Value)->Result<()>{
+ let op=v["op"].as_str().unwrap_or("");
+ match op{
+ "quit"=>{self.quitting=true;return Ok(())}
+ "add"=>return self.add(Job::new(v["url"].as_str().unwrap_or(""),Path::new(v["path"].as_str().unwrap_or("")),v["hash"].as_str().unwrap_or(""))?),
+ "policy"=>{let p:Policy=serde_json::from_value(v["policy"].clone())?;
+ ensure!((1..=8).contains(&p.slots)&&(1..=8).contains(&p.streams)&&(0..24).contains(&p.start)&&(0..24).contains(&p.end),"Invalid settings");
+ self.store.configure(&p)?;self.limit.set(p.limit);self.policy=p;return Ok(())}
+ _=>()
+ }
+ let id=v["id"].as_str().unwrap_or("");
+ let i=self.jobs.iter().position(|x|x.lock().unwrap().id==id).ok_or_else(||anyhow::anyhow!("Job no longer available"))?;
+ self.control(op,i,v)
+ }
+}
