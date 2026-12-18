@@ -68,3 +68,20 @@ impl Worker{
  self.run.store.save(&j,self.run.seq)
  }
 }
+impl Queue{
+ pub fn tick(&mut self)->Result<()>{
+ let allowed=self.allowed()&&!self.quitting;
+ for i in (0..self.workers.len()).rev(){
+ let w=&mut self.workers[i]; w.sample();
+ if w.handle.is_finished(){self.workers.remove(i).finish()?;}
+ else if !allowed{w.pause(false);}
+ }
+ if allowed{
+ for i in 0..self.jobs.len(){
+ if self.workers.len()>=self.policy.slots{break}
+ let ready={let j=self.jobs[i].lock().unwrap();j.state=="queued" || j.state=="waiting" && j.retry_at<=Utc::now().timestamp()};
+ if ready{self.launch(i)?;}
+ }
+ }Ok(())
+ }
+}
