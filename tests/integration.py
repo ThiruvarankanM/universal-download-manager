@@ -60,3 +60,24 @@ with tempfile.TemporaryDirectory() as directory:
         assert file.exists()==ok,route
         if ok:assert file.read_bytes()==(b'' if route=='empty' else data*3+data[:111])
         print('PASS',route,flush=True)
+    def interrupt(name):
+        p=start('/big?'+name,name)
+        db=sqlite3.connect(root/'.udm'/'downloads.sqlite')
+        for _ in range(1000):
+            if db.execute("select count(*) from pieces join queue using(id) where job like ?",('%/'+name+'"%',)).fetchone()[0]>=80: break
+            time.sleep(.005)
+        else: raise AssertionError('checkpoint missing')
+        p.kill()
+        p.wait()
+        saved=set(db.execute("select start,stop from pieces join queue using(id) where job like ?",('%/'+name+'"%',)))
+        db.close()
+        time.sleep(.1)
+        requests.clear()
+        return saved
+    saved=interrupt('resume')
+    target=hashlib.sha256(data*100).hexdigest()
+    finish(start('/big?resume','resume'))
+    assert hashlib.sha256((root/'resume').read_bytes()).hexdigest()==target
+    assert not saved.intersection(requests)
+    assert sum(b-a for a,b in requests)==size-len(saved)*len(data)
+    print('PASS resume',len(saved),'MiB reused,',len(requests),'requests',flush=True)
