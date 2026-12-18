@@ -113,3 +113,21 @@ struct Inspector:View{
  }.frame(width:235).background(.quaternary.opacity(0.22))
  }
 }
+struct EmptyLibrary:View{
+ @ObservedObject var m:Manager
+ var body:some View{
+ VStack(spacing:16){
+ ZStack{
+ Circle().fill(Color.blue.opacity(0.055)).frame(width:152,height:152)
+ Circle().stroke(Color.blue.opacity(0.12),lineWidth:1).frame(width:122,height:122)
+ Image(systemName:m.jobs.isEmpty ? "arrow.down.to.line.compact":m.scope.icon).font(.system(size:46,weight:.medium)).foregroundStyle(.white).frame(width:84,height:84).background(LinearGradient(colors:[Color.cyan,Color.blue,Color.indigo],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:25)).shadow(color:.blue.opacity(0.24),radius:12,y:6)
+ }
+ Text(!m.ready ? "Connecting…":m.jobs.isEmpty ? "Ready to download": "No matching downloads").font(.title.bold())
+ Text(m.jobs.isEmpty ? "Drop a link here or add one or more URLs.":"Try another filter or search.").foregroundStyle(.secondary)
+ HStack(spacing:10){
+ Button("Add links…"){m.add()}.buttonStyle(.borderedProminent)
+ Button("Paste links"){m.paste()}
+ }.controlSize(.large).padding(.top,4).disabled(!m.ready)
+ }.frame(maxWidth:.infinity,maxHeight:.infinity)
+ }
+}
