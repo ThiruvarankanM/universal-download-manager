@@ -57,3 +57,22 @@ fn get(args:&[String])->Result<()>{
  if !found{q.add(model::Job::new(&args[2],&path,hash)?)?;}
  drive(q,&path)
 }
+fn drive(mut q:Queue,path:&Path)->Result<()>{
+ let flag=Arc::new(AtomicBool::new(false));let f=flag.clone();
+ ctrlc::set_handler(move||f.store(true,Ordering::SeqCst))?;
+ loop{
+ if flag.load(Ordering::SeqCst){q.quitting=true;}
+ q.tick()?;
+ let data=q.snapshot();
+ let job=data["jobs"].as_array().unwrap().iter().find(|j|j["path"]==path.to_string_lossy().as_ref()).unwrap();
+ if q.idle(){
+ if q.quitting{bail!("Interrupted")}
+ match job["state"].as_str(){
+ Some("complete")=>{println!("{}",job["digest"]);return Ok(())}
+ Some("failed")=>bail!("{}",job["note"]),
+ _=>()
+ }
+ }
+ thread::sleep(Duration::from_millis(100));
+ }
+}
