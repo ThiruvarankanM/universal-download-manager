@@ -1,0 +1,43 @@
+name: Verify UDM
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  engine:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '14.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/registry
+          key: registry-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - run: rustc -Vv
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: cargo build --locked --release
+      - name: Test CLI and recovery
+        shell: bash
+        run: |
+          exe=target/release/udm
+          if [[ "$RUNNER_OS" == Windows ]]; then exe="$exe.exe"; fi
+          "$exe" --help
+          python tests/integration.py "$exe"
+      - if: runner.os == 'macOS'
+        run: scripts/build-mac.sh

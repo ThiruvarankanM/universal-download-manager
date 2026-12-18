@@ -64,12 +64,12 @@ with tempfile.TemporaryDirectory() as directory:
         p=start('/big?'+name,name)
         db=sqlite3.connect(root/'.udm'/'downloads.sqlite')
         for _ in range(1000):
-            if db.execute("select count(*) from pieces join queue using(id) where job like ?",('%/'+name+'"%',)).fetchone()[0]>=80: break
+            if db.execute("select count(*) from pieces join queue using(id) where job like ?",('%'+name+'"%',)).fetchone()[0]>=80: break
             time.sleep(.005)
         else: raise AssertionError('checkpoint missing')
         p.kill()
         p.wait()
-        saved=set(db.execute("select start,stop from pieces join queue using(id) where job like ?",('%/'+name+'"%',)))
+        saved=set(db.execute("select start,stop from pieces join queue using(id) where job like ?",('%'+name+'"%',)))
         db.close()
         time.sleep(.1)
         requests.clear()
