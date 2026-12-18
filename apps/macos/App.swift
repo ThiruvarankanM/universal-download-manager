@@ -47,3 +47,24 @@ extension MainView{
  }
  }
 }
+struct Interactions:ViewModifier{
+ @ObservedObject var m:Manager
+ func body(content:Content)->some View{
+ content
+ .sheet(item:$m.panel){panel in
+ switch panel{case .add:AddPanel(m:m);case .settings:Preferences(m:m,p:m.policy)}
+ }
+ .alert("Download Manager",isPresented:Binding(get:{!m.error.isEmpty},set:{if !$0{m.error=""}})){Button("OK"){m.error=""}}message:{Text(m.error)}
+ .alert(m.removal?.complete==true ? "Remove from history?":"Discard download?",isPresented:Binding(get:{m.removal != nil},set:{if !$0{m.removal=nil}}),presenting:m.removal){job in
+ Button("Remove",role:.destructive){m.action("remove",job)}
+ Button("Cancel",role:.cancel){}
+ }message:{job in Text(job.complete ? "The saved file will stay in its folder.":"This also deletes the unfinished partial file.")}
+ .onOpenURL{m.handle($0)}
+ .dropDestination(for:URL.self){values,_ in
+ let links=values.filter{["http","https"].contains($0.scheme ?? "")}
+ guard !links.isEmpty else{return false}
+ m.add(links.map(\.absoluteString).joined(separator:"\n"));return true
+ }
+ .onChange(of:m.scope){_,_ in m.selected=nil}
+ }
+}
