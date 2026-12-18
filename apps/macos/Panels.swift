@@ -113,6 +113,7 @@ struct Preferences: View {
   @ObservedObject var m: Manager
   @LocalState var p: Policy
   @Environment(\.dismiss) var dismiss
+  @AppStorage("avoidMetered") var avoidMetered=false
   @AppStorage("notify") var notify = false
   var body: some View {
     VStack(alignment: .leading) {
@@ -145,6 +146,7 @@ struct Preferences: View {
               : "Local time. UDM must be running and the Mac awake."
           ).font(.caption).foregroundStyle(.secondary)
         }
+        Toggle("Pause on expensive networks and Low Data Mode",isOn:$avoidMetered).onChange(of:avoidMetered){_,_ in m.updateNetwork()}
         Toggle("Notify when files finish", isOn: $notify).onChange(of: notify) { _, enabled in
           if enabled {
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) {

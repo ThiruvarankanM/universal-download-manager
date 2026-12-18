@@ -1,5 +1,6 @@
 import SwiftUI
 import UserNotifications
+import Network
 
 enum Panel: String, Identifiable {
   case add, settings
@@ -18,6 +19,14 @@ final class Manager: ObservableObject {
   @Published var input = ""
   @Published var history = Array(repeating: 0, count: 50)
   @Published var ready = false
+  @Published var networkHold = false
+  private let monitor=NWPathMonitor()
+  func applyNetwork(_ path:NWPath){
+    let enabled=UserDefaults.standard.bool(forKey:"avoidMetered")
+    networkHold=enabled && (path.isConstrained || path.isExpensive)
+    send(["op":"network","hold":networkHold])
+  }
+  func updateNetwork(){applyNetwork(monitor.currentPath)}
   @Published var inspector = true
   @Published var removal: Download?
   #if SMOKE
@@ -63,6 +72,9 @@ extension Manager {
       self.error = error.localizedDescription
       return
     }
+    if UserDefaults.standard.bool(forKey:"avoidMetered"){send(["op":"network","hold":true])}
+    monitor.pathUpdateHandler={ [weak self] path in DispatchQueue.main.async{self?.applyNetwork(path)} }
+    monitor.start(queue:DispatchQueue(label:"udm.network"))
     DispatchQueue.global(qos: .userInitiated).async {
       var buffer = Data()
       while true {

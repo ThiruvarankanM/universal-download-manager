@@ -25,6 +25,7 @@ pub struct Queue {
     workers: Vec<Worker>,
     client: reqwest::blocking::Client,
     limit: Arc<Limiter>,
+    network_hold: bool,
     pub quitting: bool,
 }
 impl Queue {
@@ -51,6 +52,7 @@ impl Queue {
             policy,
             client: client()?,
             workers: vec![],
+            network_hold: false,
             quitting: false,
         })
     }
@@ -81,7 +83,7 @@ impl Queue {
         json!({"jobs":jobs,"policy":self.policy,"allowed":self.allowed()})
     }
     fn allowed(&self) -> bool {
-        self.policy.allows(Local::now().hour() as i32)
+        !self.network_hold && self.policy.allows(Local::now().hour() as i32)
     }
     pub fn idle(&self) -> bool {
         self.workers.is_empty()
@@ -216,6 +218,7 @@ impl Queue {
     pub fn command(&mut self, v: &Value) -> Result<()> {
         let op = v["op"].as_str().unwrap_or("");
         match op {
+            "network" => { self.network_hold = v["hold"].as_bool().unwrap_or(false); return Ok(()); }
             "quit" => {
                 self.quitting = true;
                 return Ok(());
