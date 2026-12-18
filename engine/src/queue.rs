@@ -53,3 +53,18 @@ impl Worker{
  }
  }
 }
+impl Worker{
+ fn finish(self)->Result<()>{
+ let result=self.handle.join().unwrap_or_else(|_|Err(anyhow::anyhow!("Transfer stopped unexpectedly")));
+ let mut j=self.run.job.lock().unwrap();
+ let retry=self.run.retry.load(SeqCst);
+ match result{
+ Ok(())=>{let label=if j.expected.is_empty(){"Downloaded"}else{"Verified"};j.status("complete",label);self.run.store.clear(&j.id)?;}
+ Err(_) if self.manual.is_some()=>j.status(if self.manual==Some(true){"paused"}else{"queued"},""),
+ Err(_) if retry>0 && j.retries<3=>{
+ j.retries+=1;j.retry_at=Utc::now().timestamp()+retry.max(1<<j.retries) as i64;j.status("waiting","Retry scheduled");}
+ Err(e)=>j.status("failed",&e.to_string()),
+ }
+ self.run.store.save(&j,self.run.seq)
+ }
+}
