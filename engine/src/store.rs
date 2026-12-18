@@ -41,3 +41,15 @@ impl Store{
  }
  pub fn remove(&self,id:&str)->Result<()>{self.db.lock().unwrap().execute("DELETE FROM queue WHERE id=?",[id])?;Ok(())}
 }
+impl Store{
+ pub fn load(&self)->Result<Vec<Job>>{
+ let db=self.db.lock().unwrap();let mut q=db.prepare("SELECT job,source FROM queue ORDER BY seq,rowid")?;
+ let mut rows=q.query([])?;let mut list=Vec::new();
+ while let Some(r)=rows.next()?{
+ let mut j:Job=serde_json::from_str(&r.get::<_,String>(0)?)?;let data:Vec<u8>=r.get(1)?;
+ ensure!(data.len()>=28,"Damaged encrypted source");
+ j.url=String::from_utf8(self.key.decrypt((&data[..12]).into(),&data[12..]).map_err(|_|anyhow::anyhow!("Could not open stored link"))?)?;
+ list.push(j);
+ }Ok(list)
+ }
+}
