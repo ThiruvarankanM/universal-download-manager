@@ -1,0 +1,8 @@
+{
+ "manifest_version":3,
+ "name":"Send to Universal Download Manager",
+ "description":"Review a selected direct link in the UDM Mac app.",
+ "version":"0.1.0",
+ "permissions":["contextMenus"],
+ "background":{"service_worker":"worker.js"}
+}
