@@ -26,3 +26,9 @@ impl Limiter{
  }
  pub fn set(&self,rate:u64){self.rate.store(rate,SeqCst);*self.next.lock().unwrap()=Instant::now();}
 }
+pub fn client()->Result<Client>{
+ Ok(Client::builder().connect_timeout(Duration::from_secs(12)).timeout(None).user_agent(concat!("UniversalDownloadManager/",env!("CARGO_PKG_VERSION"))).redirect(reqwest::redirect::Policy::custom(|a|{
+ if a.previous().len()>=8 || (a.url().scheme()=="http" && a.previous().iter().any(|u|u.scheme()=="https")){a.error("Unsafe or excessive redirects")}else{a.follow()}
+ })).build()?)
+}
+fn header(r:&Response,k:HeaderName)->&str{r.headers().get(k).and_then(|h|h.to_str().ok()).unwrap_or("")}
