@@ -42,3 +42,33 @@ extension AddPanel{
  }
  }
 }
+extension AddPanel{
+ var body:some View{
+ VStack(alignment:.leading,spacing:14){
+ HStack{Text("Add downloads").font(.title2.bold());Spacer();Button("Paste"){m.input=NSPasteboard.general.string(forType:.string) ?? ""}}
+ Text("HTTP or HTTPS links · One per line").foregroundStyle(.secondary)
+ TextEditor(text:$m.input).font(.system(.body,design:.monospaced)).frame(height:85).padding(6).background(Color(nsColor:.textBackgroundColor),in:RoundedRectangle(cornerRadius:8)).overlay(RoundedRectangle(cornerRadius:8).stroke(.quaternary))
+ if urls.count<=1{
+ TextField("File name (optional)",text:$name).textFieldStyle(.roundedBorder)
+ TextField("Expected SHA-256 (optional)",text:$hash).textFieldStyle(.roundedBorder)
+ }
+ destination
+ if !urls.isEmpty{
+ if valid{
+ ScrollView{
+ VStack(alignment:.leading,spacing:4){ForEach(files,id:\.self){url in Label(url.lastPathComponent,systemImage:"doc").lineLimit(1)}}.frame(maxWidth:.infinity,alignment:.leading)
+ }.frame(height:min(98,CGFloat(urls.count*22))).foregroundStyle(.secondary)
+ }else{
+ Text("Check the links and digest. Use up to 100 unique direct links without embedded credentials.").foregroundStyle(.orange).font(.callout)
+ }
+ }
+ Divider()
+ HStack{
+ Text("Existing files are kept.").font(.caption).foregroundStyle(.secondary)
+ Spacer()
+ Button("Cancel"){m.input="";dismiss()}.keyboardShortcut(.cancelAction)
+ Button(urls.count>1 ? "Add \(urls.count) downloads":"Download"){submit()}.keyboardShortcut(.defaultAction).disabled(!valid || !m.ready)
+ }
+ }.padding(24).frame(width:530)
+ }
+}
