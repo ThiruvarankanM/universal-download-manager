@@ -37,3 +37,13 @@ struct MainView:View{
 extension Manager{
  func toggleHold(){var p=policy;p.hold.toggle();configure(p)}
 }
+extension MainView{
+ @ToolbarContentBuilder var controls:some ToolbarContent{
+ ToolbarItemGroup{
+ Button{m.add()}label:{Label("Add links",systemImage:"plus")}.keyboardShortcut("n").help("Add downloads")
+ Button{m.toggleHold()}label:{Label(m.policy.hold ? "Continue queue":"Hold queue",systemImage:m.policy.hold ? "play.fill":"pause.fill")}.help(m.policy.hold ? "Continue queue":"Hold queue")
+ Button{m.panel = .settings}label:{Label("Settings",systemImage:"slider.horizontal.3")}.help("Transfer settings")
+ Button{m.inspector.toggle()}label:{Label("Details",systemImage:"sidebar.right")}.help("Toggle details")
+ }
+ }
+}
