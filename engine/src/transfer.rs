@@ -32,3 +32,11 @@ pub fn client()->Result<Client>{
  })).build()?)
 }
 fn header(r:&Response,k:HeaderName)->&str{r.headers().get(k).and_then(|h|h.to_str().ok()).unwrap_or("")}
+fn inspect(r:&Response,j:&Job)->Result<()>{
+ let encoding=header(r,CONTENT_ENCODING);
+ ensure!(encoding.is_empty()||encoding.eq_ignore_ascii_case("identity"),"Server returned encoded bytes. Choose a direct link.");
+ let ext=j.path.extension().unwrap_or_default().to_string_lossy().to_lowercase();
+ ensure!(!header(r,CONTENT_TYPE).to_ascii_lowercase().starts_with("text/html") || matches!(ext.as_str(),"htm"|"html"),"Received a web page. Check sign-in or replace the link.");
+ Ok(())
+}
+fn strong(tag:&str)->bool{tag.len()>=2&&tag.starts_with('"')&&tag.ends_with('"')&&!tag[1..tag.len()-1].contains('"')}
