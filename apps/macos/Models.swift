@@ -16,3 +16,13 @@ struct Download:Decodable,Identifiable {
  var canResume:Bool{["paused","failed"].contains(state)}
  var partial:Bool{!tag.isEmpty}
 }
+func bytes(_ n:Int)->String{ByteCountFormatter.string(fromByteCount:Int64(n),countStyle:.file)}
+extension Download{
+ var fraction:Double{complete ? 1 : min(1,Double(done)/Double(max(total ?? 0,1)))}
+ var progress:String{bytes(done)+(total.map {" of "+bytes($0)} ?? "")}
+ var remaining:String{
+ guard let total,speed>0,total>done else{return ""}
+ let t=max(1,(total-done)/speed)
+ return t>=3600 ? "\(t/3600)h \(t/60%60)m left" : t>=60 ? "\(t/60)m \(t%60)s left":"\(t)s left"
+ }
+}
