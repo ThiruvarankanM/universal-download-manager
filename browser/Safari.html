@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><meta charset="UTF-8"><title>UDM for Safari</title>
+<style>body{font:17px/1.6 system-ui;max-width:520px;margin:12vh auto;color-scheme:light dark;color:CanvasText;background:Canvas;padding:22px}a{background:#1763ea;padding:12px 22px;text-decoration:none;color:white;border-radius:12px}</style>
+<h1>Send a link from Safari</h1>
+<p>Drag this button to the Favorites bar. Visit a page and select the favorite to review a direct HTTP or HTTPS link. You can paste a different link into the prompt.</p>
+<a href="javascript:(()=>{const s=prompt('Direct link to review in UDM',location.href);if(s%26%26/^https?:%5C/%5C//i.test(s))location.href='udm://add?url='+encodeURIComponent(s)})()">Send to UDM</a>
+<p>Use public links only. For private or signed links, paste directly into the app. If a page blocks bookmarklets, drag the download link onto the UDM window instead.</p></html>
