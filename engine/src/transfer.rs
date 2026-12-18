@@ -40,3 +40,22 @@ fn inspect(r:&Response,j:&Job)->Result<()>{
  Ok(())
 }
 fn strong(tag:&str)->bool{tag.len()>=2&&tag.starts_with('"')&&tag.ends_with('"')&&!tag[1..tag.len()-1].contains('"')}
+impl Run{
+ fn request(&self,j:&Job,range:Option<(u64,u64)>)->Result<Response>{
+ self.check()?;
+ let mut q=self.client.get(&j.url).header(ACCEPT_ENCODING,"identity");
+ if let Some((a,b))=range{q=q.header(RANGE,format!("bytes={}-{}",a,b-1));if !j.tag.is_empty(){q=q.header(IF_RANGE,&j.tag);}}
+ let r=q.send().map_err(|e|{if e.is_connect()||e.is_timeout(){self.retry.store(1,SeqCst);}anyhow::anyhow!("Cannot connect. Check network, TLS and proxy settings.")})?;
+ match r.status().as_u16(){
+ 200|206=>{inspect(&r,j)?;Ok(r)}
+ 401|403=>bail!("Access expired or denied. Replace the link."),
+ 416=>bail!("File size or range changed. Restart with a new link."),
+ code @ (408|429|500..=599)=>{
+ let text=header(&r,RETRY_AFTER);
+ let seconds=text.parse::<u64>().ok().or_else(||httpdate::parse_http_date(text).ok()?.duration_since(std::time::SystemTime::now()).ok().map(|d|d.as_secs()+1)).unwrap_or(2);
+ self.retry.fetch_max(seconds.clamp(1,86400),SeqCst);bail!("HTTP {code} · Server temporarily unavailable")
+ }
+ code=>bail!("HTTP {code} · Check the download link")
+ }
+ }
+}
