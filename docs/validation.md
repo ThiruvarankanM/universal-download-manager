@@ -33,13 +33,28 @@ All thresholds below are proposed engineering targets. No benchmark has been run
 
 ## Benchmark protocol
 
-Use a local server for deterministic faults and a separate controlled network for throughput. Compare the UDM single-stream control, adaptive UDM, Safari and Haul on the same Mac. Run IDM on Windows against the same endpoint. Record OS and hardware differences. A cross-OS result cannot isolate the engine.
+Use a local server for deterministic faults and a separate controlled network for throughput. Compare the UDM single-stream control, adaptive UDM, Safari, Haul and Neat on the same Mac. Run IDM on Windows against the same endpoint. Record OS and hardware differences. A cross-OS result cannot isolate the engine.
 
 Run five randomized repetitions per supported condition using 100 MiB and 2 GiB files. Include high latency, loss, a slow worker and server throttling. Control caches, power state and other traffic. Report median, range and failed runs. Record completion time and independent verification time separately for every product. Identify protocols and request counts from server logs. Do not discard failed trials.
 
 | Revision and platform | Fixture and mode | Attempts / failures | Median seconds | Extra bytes | Peak RAM | CPU and energy | SHA-256 outcome |
 |---|---|---|---|---|---|---|---|
 | Pending | Pending | — | — | — | — | — | — |
+
+## Competitor comparisons
+
+Use [the reference list](research/market.md#mac-competitors-and-comparison-priorities) to choose a baseline by task. Run UDM’s correctness tests independently. If another tool lacks a feature or cannot run on the available OS, mark the comparison unavailable and state why. Missing observations do not count as wins.
+
+| Test | Setup | Record |
+|---|---|---|
+| C1 · Resume and replacement | Interrupt at 80% on a stable URL. Separately expire a signed URL, then offer a different file with the same length. Use disposable fixtures. | Server-observed payload bytes after restart, overlapping byte ranges, user actions, time to a correct file, final hash and any false completion. Separate a safe full restart from an unsafe append. |
+| C2 · Aggregate cap | Run B1 using each product’s documented limit controls. If only per-file limits exist, report them separately. Add and remove jobs mid-run. | Configured scope, steady total, peak one-second payload, time to rebalance and longest interval any ready job got no data. |
+| C3 · Browser handoff | Send the same public fixture in Safari and Chrome with the app open, closed and unavailable. Count each deliberate click once. | Browser and extension versions, permissions, accepted jobs, duplicates, visible errors and whether fallback worked. |
+| C4 · Comprehension | Present a matching expected hash, a missing expected hash and a mismatch in random order. Ask what each result means. | Correct judgments per attempt, time to find the cause and whether the participant would open the file. A computed digest alone cannot establish a match. |
+
+**Paired beta exercise for UDM-22** — With consent, compare UDM and each participant’s usual Mac tool on equivalent fixtures. Alternate which tool goes first. Ask the participant to resume an interrupted transfer and explain whether the output matches an expected digest. Avoid coaching. Count completions and requests for help separately. Report the sample size, current tools, failure reasons and stated preference. A small opt-in group cannot establish market share.
+
+**Result record** — Save the test date, fixture revision, app and edition, OS, hardware, browser, relevant settings, attempts, outcomes and sanitized server measurements. Label each row measured, unavailable or pending. Report defaults and tuned configurations separately. Avoid personal identifiers. Link the report from UDM-13 or UDM-22 before checking it off.
 
 ## Release checklist
 

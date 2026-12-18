@@ -28,7 +28,7 @@ Work top to bottom within each milestone. The IDs are project-local task referen
 - [ ] **UDM-10** Add bounded workers, disjoint ranges, per-origin limits and adaptive 1/2/4 request experiments. Keep a single-stream control. Record bytes, actual protocol and elapsed time.
 - [ ] **UDM-11** Implement the global token bucket, per-job caps and fair scheduling. Verify five jobs under one budget and no starvation when a priority changes.
 - [ ] **UDM-12** Add persisted queues, pause and cancel, retry deadlines, schedule windows and constrained-network holds. Test sleep, wake, manual pause, clock changes and throttling.
-- [ ] **UDM-13** Benchmark unrestricted and throttled origins. Record regressions, choose provisional defaults and retain an off switch for parallelism.
+- [ ] **UDM-13** Benchmark unrestricted and throttled origins using the [comparison protocol](validation.md#competitor-comparisons). Include recovery traffic and five-job limits. Record regressions, choose provisional defaults and retain an off switch for parallelism.
 
 **Exit** — Meet B1–B3 or document a narrower default and repeat the tests. Preserve M1 correctness.
 
@@ -49,16 +49,16 @@ Start the browser prototype after UDM-04 and UDM-07 to expose packaging problems
 
 - [ ] **UDM-20** Run the full validation matrix. Review dependency licenses, bundle contents, update trust, redaction, sandbox choices and browser permissions. Identify supported OS, architectures and browsers from actual runs.
 - [ ] **UDM-21** Build a signed, hardened and notarized DMG. Check fresh install, upgrade, database backup, failed migration and uninstall. Test signed updates before enabling an updater. Keep release secrets out of the repo.
-- [ ] **UDM-22** Invite a small opt-in test group after approval. Record recovery outcomes and failed handoffs with consent. Address data loss, silent corruption, privacy leaks and repeated crashes before expanding the beta.
+- [ ] **UDM-22** Invite a small opt-in test group after approval. With consent, run the paired recovery exercise in [validation](validation.md#competitor-comparisons). Record the current tool, failed handoffs, mistaken verification judgments and reasons to switch or stay. Address data loss, silent corruption, privacy leaks and repeated crashes before expanding the beta.
 - [ ] **UDM-23** Publish compatibility, limitations, measured results, support guidance and release notes after release approval. Rehearse rollback. No unsupported speed claims.
 
 **Exit** — The release checklist passes. Document open nonblocking defects and the rollback build.
 
 ## M5 onward · Expansion by evidence
 
-- [ ] **UDM-24** Ship the highest-demand power features from the [product backlog](product.md). Measure time to add and organize a 50-link batch and successful handoffs by browser.
+- [ ] **UDM-24** Rank the [candidate experiments](product.md#how-we-will-decide-what-to-add) using beta feedback. Prototype the leading workflow and record a ship, revise or defer decision. Measure time to add and organize a 50-link batch and successful handoffs by browser.
 - [ ] **UDM-25** Prototype one pinned model snapshot and selective repair against a trusted piece manifest. Verify missing pieces and changed revisions independently.
-- [ ] **UDM-26** Prototype permitted media on owned fixtures. Validate muxed duration, audio sync, temporary space, licensing and signed helper updates. Decide whether to ship.
+- [ ] **UDM-26** Prototype permitted media on owned fixtures. Compare playlist selection and clip export against the [specialist references](research/market.md). Record input bytes and output size separately. Validate muxed duration, audio sync, temporary space, licensing and signed helper updates. Decide whether to ship.
 - [ ] **UDM-27** Build Windows and Linux client prototypes in that order. Demonstrate the same CLI recovery fixtures, native secure storage, file safety and app packaging before choosing stable UI frameworks.
 
 ## Working agreement

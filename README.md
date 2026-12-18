@@ -4,6 +4,8 @@ UDM is a planned native Mac download manager with a portable Rust engine. The fi
 
 **Status · Planning complete, implementation pending · 19 December 2026**
 
+**What would make UDM worth switching to?** Test whether people can recover a large file with fewer repeated bytes, understand its verification status and keep several downloads within one bandwidth budget. See the [Mac competitor review](docs/research/market.md#mac-competitors-and-comparison-priorities) and [comparison tests](docs/validation.md#competitor-comparisons).
+
 ## Start here
 
 The first demonstration is a 100 MiB download from a local test server. Kill the process at 80%, restart, retrieve only missing ranges and verify SHA-256. Change the file on the server without changing its size and repeat. UDM must refuse to combine versions.

@@ -1,0 +1,36 @@
+{
+  "file": "NeatDownloadManager",
+  "sha256": "82ac9da838a633a187029aef14cef45f5bd8a9b8914ad2d0ccea5205c47641a9",
+  "tool": "rea-agents 7.2.0",
+  "string_evidence": "ev_4b5144288ba250d557acc76a334c2f85117f3dc1fb0c93f92722a364c0596e42",
+  "selected_strings": [
+    {
+      "offset": 603257,
+      "byte_length": 42,
+      "encoding": "utf-8",
+      "length": 42,
+      "value": " ) took a partial Segment . SegmentIndex: "
+    },
+    {
+      "offset": 603575,
+      "byte_length": 13,
+      "encoding": "utf-8",
+      "length": 13,
+      "value": "Range: bytes="
+    },
+    {
+      "offset": 603700,
+      "byte_length": 13,
+      "encoding": "utf-8",
+      "length": 13,
+      "value": "Content-Range"
+    },
+    {
+      "offset": 612737,
+      "byte_length": 45,
+      "encoding": "utf-8",
+      "length": 45,
+      "value": " Segments were loaded from segments.bin file."
+    }
+  ]
+}

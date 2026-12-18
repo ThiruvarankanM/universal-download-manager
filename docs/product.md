@@ -4,7 +4,20 @@
 
 A Mac user downloading 5–100 GB installers, creative assets, datasets or models should be able to keep working, change networks, and understand what happened after an interruption. The three outcomes to measure are bytes saved after recovery, how closely combined traffic follows a chosen budget, and how often a user can resolve a failure without starting over.
 
-[IDM and Haul already cover many basics](research/market.md). The proposed advantage is easy-to-understand recovery, predictable bandwidth sharing and verified results in a single workflow. No speed advantage has been established.
+[The competitor review](research/market.md) shows that a native Mac interface, browser capture and checksums are established features. UDM’s proposed advantage is easy-to-understand recovery, predictable bandwidth sharing and verified results in a single workflow. No speed advantage has been established.
+
+## How we will decide what to add
+
+Keep the first beta focused on the three stories below. During opt-in trials, ask what people use now, observe them recover the same interrupted file in both products and ask which one they would keep. Record the reason and any uncertainty about saved data. A task failure involving data loss takes priority over feature requests.
+
+| Candidate after beta | Evidence needed before committing |
+|---|---|
+| Notch controls, floating progress, Raycast or a command palette | Compare a prototype to menu-bar controls and Shortcuts. Keep one that reduces task time without hiding controls on external displays or Macs without a notch. |
+| Drive, Dropbox or OneDrive batch import | Identify repeated folder-import demand. Start with read-only public links. Demonstrate pagination, safe names and recovery when one item fails before requesting account access. |
+| Video clips, playlists, subtitles and audio export | Show recurring demand and validate on owned media. Measure transferred bytes separately from output size. An exported short clip may still require downloading the entire source. |
+| Automated connection tuning and health diagnostics | Use the engine benchmark to decide when more requests help. Show a specific cause and remedy for throttling, a lost drive or a stale link. |
+
+Treat these as experiments. Record the relevant baseline, user benefit, maintenance cost and a ship, revise or defer decision for each.
 
 ## First beta
 

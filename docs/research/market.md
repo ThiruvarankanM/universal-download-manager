@@ -28,15 +28,37 @@ The newest entry on [Tonec’s release page](https://www.internetdownloadmanager
 
 IDM’s [protected media FAQ](https://www.internetdownloadmanager.com/register/new_faq/video7.html) excludes copy-protected streams. A web player or a signed URL does not imply a reusable direct download. Keep browser-only transfers in the browser when needed.
 
-## Competitive findings
+## Mac competitors and comparison priorities
 
-| Reference | Already offered | Decision |
+Reviewed 19 December 2026. The table describes publisher claims. The last column specifies tests we plan to run. We have no measured ranking for speed, reliability or adoption. An undocumented feature remains unknown.
+
+| Reference | Published capability | Comparison for UDM |
 |---|---|---|
-| [Haul](https://haul.sibiraj.dev/) | Free Mac app with browser extensions, fresh links, schedules, SHA-256, archive extraction, menu bar, Dock, sharing and CLI | Closest day-one comparison. Native styling and checksums alone are weak reasons to switch. |
-| [Progressive Downloader](https://macpsd.net/) | Multi-threaded transfers and mirror search | Prefer publisher-supplied mirrors with reliable identity information. |
-| [Free Download Manager](https://www.freedownloadmanager.org/features.htm) | Traffic control, Android initiation, media preview and conversion, add-ons and torrents | Test demand for sending a job from a phone. Defer torrents and a full converter. |
-| [JDownloader Packagizer](https://support.jdownloader.org/en/knowledgebase/article/what-is-the-packagizer) | Rules for new links with a rule test function | Preview the outcome on an actual incoming batch and allow one-time exceptions. |
-| [aria2](https://aria2.github.io/manual/en/html/aria2c.html) | Multiple sources, Metalink and piece-level integrity checks | Use as a benchmark. Design selective repair for trusted piece hashes. |
+| [Haul](https://haul.sibiraj.dev/) | Free Mac app with browser extensions, link replacement, SHA-256, scheduling, archive extraction and menu bar controls | Primary Mac workflow comparison. Count how many steps it takes to recover a transfer and confirm a digest. |
+| [Neat Download Manager](https://www.neatdownloadmanager.com/index.php/en/about) | Shared C++ engine, dynamic segmentation, bandwidth controls and browser extensions | Primary Mac transfer comparison. Measure repeated bytes after interruption and aggregate traffic across five jobs. |
+| [Free Download Manager](https://www.freedownloadmanager.org/features.htm) | Cross-platform queues, traffic control, Android initiation, media and torrents | Compare traffic policies under contention. Test demand before adding remote queues. |
+| [Folx](https://www.electronic.us/products/folx/) | Smart tagging and scheduled transfers | Compare the effort of sorting a batch and confirming its schedule. Record which edition was tested. |
+| [JDownloader Packagizer](https://support.jdownloader.org/en/knowledgebase/article/what-is-the-packagizer) | Rules for incoming links and a rule test function | Preview destinations before submitting a mixed batch. Count misplaced items and manual corrections. |
+| [Liryn](https://liryn.app/) | Parallel file transfers, restart recovery, Safari integration and HLS/DASH detection | Test the browser handoff and segment recovery separately. See the adoption evidence below. |
+| [Lynx](https://www.lynxdownloadmanager.com/) | Adaptive requests, notch controls, public Google Drive folders and clip selection | Compare time and errors when adding a batch. Test whether compact controls improve on the menu bar on Macs with and without a notch. |
+| [HarborDrop](https://vesslo.top/harbordrop) | Segmented transfers, browser integration and unprotected HLS downloads | Compare the choices shown when a page contains a direct file and a playlist. |
+| [Downie](https://software.charliemonroe.net/downie/) | Browser handoff and media postprocessing | Use as a specialist reference for media selection and conversion. Exclude from general file speed rankings. |
+| [Progressive Downloader](https://macpsd.net/) | Multi-threaded transfers and mirror search | Test whether a mirror can be verified before reusing partial bytes. |
+| [aria2](https://aria2.github.io/manual/en/html/aria2c.html) | Multiple sources, Metalink and piece-level integrity checks | Compare repair on a controlled manifest with exactly one damaged piece. |
+
+### Liryn and adoption evidence
+
+[Aretyx](https://aretyx.com/) lists Liryn among its independent products. The [release history](https://liryn.app/changelog) documents shipped builds. This establishes a public product with a named publisher. We found no evidence of affiliation with Tonec or of the developer’s personal motivation.
+
+The [Chrome Web Store listing](https://chromewebstore.google.com/detail/liryn-capture/bapcamdbaapjpcackbaldanoaohmjfni) showed 14 users and no ratings in the cached page reviewed on 19 December. A separate search snapshot showed 16. These are snapshots of one extension. They cannot establish a growth trend, total installations, active desktop users, revenue or user satisfaction. Safari and standalone usage are outside that count. No independent head-to-head results were verified.
+
+**Decision** — Study the overlap in capture and recovery. Leave market share and competitive threat unranked. For future comparisons record the publisher, date observed, exact platform, version, metric and denominator. Keep published claims, store counts, static findings and reproducible test results separate. Ask beta participants which product they currently use and what would make them switch.
+
+### Implications for the first beta
+
+Browser extensions, multiple requests, schedules, a native interface and checksums already exist in competing products. The practical question is whether users recover safely with fewer steps, understand a verification failure and keep the whole queue within one budget. [IDM documents a per-download limit](https://www.internetdownloadmanager.com/register/new_faq/functions11.html). Other managers may already offer aggregate limits. Test each tool before making a comparative claim.
+
+Start with Safari, Haul and Neat on Mac and IDM on Windows. Use the remaining references for specific tasks as those features enter scope. The [comparison protocol](../validation.md#competitor-comparisons) defines how to document outcomes.
 
 ## Three workflows worth demonstrating
 
@@ -61,5 +83,7 @@ For [Hugging Face](https://huggingface.co/docs/huggingface_hub/en/guides/downloa
 ## What REA established
 
 The [selected static evidence](idm-evidence.json) records the hash of IDMan.exe from the official trial, REA evidence IDs, file offsets and imported libraries. REA 7.2.0 inspected PE imports and printable strings without running the program. MFC class names and symbols strongly suggest native Windows C++. Winsock and WinINet are delay imports. SQLite names and distributed OpenSSL libraries do not establish the storage schema or the TLS path used for any given transfer. The segmentation policy above comes from published documentation. No Windows performance results are available.
+
+The [Neat evidence extract](neat-evidence.json) comes from our earlier REA scan. We rechecked the installed executable’s SHA-256 and all four string offsets. Range headers and a segments.bin loading message suggest persisted segment state. A restart test must establish which bytes actually survive. No Liryn, Lynx or HarborDrop binary was inspected for this update.
 
 Keep REA in research. Implement UDM independently from public standards, observed behavior and our own tests. Do not ship other products’ binaries or assets.
