@@ -119,10 +119,16 @@ impl Queue{
  self.store.remove(&j.id)?;drop(j);self.jobs.remove(i);return Ok(())}
  "first"=>{drop(j);self.jobs.remove(i);self.jobs.insert(0,job);
  for (seq,job) in self.jobs.iter().enumerate(){self.store.save(&job.lock().unwrap(),seq)?;}
- for w in &mut self.workers{let _=&w.run;}
+ 
  return Ok(())}
  _=>bail!("Action unavailable")
  }
  self.store.save(&j,i)
+ }
+}
+impl Queue{
+ pub fn check_source(&self,id:&str,url:&str,hash:&str)->Result<()>{
+ for x in &self.jobs{let j=x.lock().unwrap();if j.id==id{ensure!(j.url==url&&j.expected==hash.to_lowercase(),"Source or digest differs. Use a separate destination.");return Ok(())}}
+ bail!("Unknown job")
  }
 }
