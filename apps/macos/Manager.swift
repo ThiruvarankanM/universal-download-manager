@@ -1,6 +1,6 @@
+import Network
 import SwiftUI
 import UserNotifications
-import Network
 
 enum Panel: String, Identifiable {
   case add, settings
@@ -20,19 +20,21 @@ final class Manager: ObservableObject {
   @Published var history = Array(repeating: 0, count: 50)
   @Published var ready = false
   @Published var networkHold = false
-  private let monitor=NWPathMonitor()
-  func applyNetwork(_ path:NWPath){
-    let enabled=UserDefaults.standard.bool(forKey:"avoidMetered")
-    networkHold=enabled && (path.isConstrained || path.isExpensive)
-    send(["op":"network","hold":networkHold])
+  private let monitor = NWPathMonitor()
+  func applyNetwork(_ path: NWPath) {
+    let enabled = UserDefaults.standard.bool(forKey: "avoidMetered")
+    networkHold = enabled && (path.isConstrained || path.isExpensive)
+    send(["op": "network", "hold": networkHold])
   }
-  func updateNetwork(){applyNetwork(monitor.currentPath)}
+  func updateNetwork() { applyNetwork(monitor.currentPath) }
   @Published var inspector = true
   @Published var removal: Download?
   #if SMOKE
-  let profile = URL(fileURLWithPath: ProcessInfo.processInfo.environment["UDM_TEST_DIR"]!)
+    let profile = URL(fileURLWithPath: ProcessInfo.processInfo.environment["UDM_TEST_DIR"]!)
   #else
-  let profile = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    let profile = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[
+      0
+    ]
     .appendingPathComponent("Universal Download Manager")
   #endif
   let process = Process()
@@ -56,10 +58,10 @@ extension Manager {
     process.standardInput = commands
     process.executableURL = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/udm")
     process.arguments = ["serve", profile.path]
-    if UserDefaults.standard.bool(forKey:"avoidMetered"){
-      var env=ProcessInfo.processInfo.environment
-      env["UDM_WAIT_FOR_NETWORK"]="1"
-      process.environment=env
+    if UserDefaults.standard.bool(forKey: "avoidMetered") {
+      var env = ProcessInfo.processInfo.environment
+      env["UDM_WAIT_FOR_NETWORK"] = "1"
+      process.environment = env
     }
     process.terminationHandler = { [weak self] _ in
       DispatchQueue.main.async {
@@ -77,8 +79,10 @@ extension Manager {
       self.error = error.localizedDescription
       return
     }
-    monitor.pathUpdateHandler={ [weak self] path in DispatchQueue.main.async{self?.applyNetwork(path)} }
-    monitor.start(queue:DispatchQueue(label:"udm.network"))
+    monitor.pathUpdateHandler = { [weak self] path in
+      DispatchQueue.main.async { self?.applyNetwork(path) }
+    }
+    monitor.start(queue: DispatchQueue(label: "udm.network"))
     DispatchQueue.global(qos: .userInitiated).async {
       var buffer = Data()
       while true {

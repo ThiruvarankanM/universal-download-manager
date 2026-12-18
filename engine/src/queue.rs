@@ -218,7 +218,10 @@ impl Queue {
     pub fn command(&mut self, v: &Value) -> Result<()> {
         let op = v["op"].as_str().unwrap_or("");
         match op {
-            "network" => { self.network_hold = v["hold"].as_bool().unwrap_or(false); return Ok(()); }
+            "network" => {
+                self.network_hold = v["hold"].as_bool().unwrap_or(false);
+                return Ok(());
+            }
             "quit" => {
                 self.quitting = true;
                 return Ok(());

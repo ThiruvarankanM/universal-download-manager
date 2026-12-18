@@ -11,7 +11,10 @@ struct MainView: View {
           if !m.allowed {
             HStack {
               Label(
-                m.policy.hold ? "Queue on hold" : m.networkHold ? "Waiting for an unmetered network" : "Outside scheduled hours", systemImage: "clock")
+                m.policy.hold
+                  ? "Queue on hold"
+                  : m.networkHold ? "Waiting for an unmetered network" : "Outside scheduled hours",
+                systemImage: "clock")
               Spacer()
               Button(m.policy.hold ? "Continue" : "Schedule…") {
                 if m.policy.hold { m.toggleHold() } else { m.panel = .settings }
@@ -127,7 +130,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
   func applicationDidFinishLaunching(_ notification: Notification) {
     Manager.shared.start()
     #if SMOKE
-    startSmokeTest()
+      startSmokeTest()
     #endif
     NSApp.activate(ignoringOtherApps: true)
   }

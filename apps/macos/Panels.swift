@@ -7,8 +7,8 @@ struct AddPanel: View {
   @Environment(\.dismiss) var dismiss
   @AppStorage("folder") var folder = FileManager.default.urls(
     for: .downloadsDirectory, in: .userDomainMask)[0].path
-  @LocalState var assets=[Release.Asset]()
-  @LocalState var releaseStatus=""
+  @LocalState var assets = [Release.Asset]()
+  @LocalState var releaseStatus = ""
   @LocalState var hash = ""
   @LocalState var name = ""
   var urls: [String] { m.input.split(whereSeparator: { $0.isWhitespace }).map(String.init) }
@@ -77,31 +77,35 @@ extension AddPanel {
         .padding(6).background(
           Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8)
         ).overlay(RoundedRectangle(cornerRadius: 8).stroke(.quaternary))
-      if urls.count==1,let api=Release.endpoint(urls[0]){
-        HStack{
-          Button("Find release files"){
-            releaseStatus="Looking up release…"
+      if urls.count == 1, let api = Release.endpoint(urls[0]) {
+        HStack {
+          Button("Find release files") {
+            releaseStatus = "Looking up release…"
             Task { @MainActor in
-              do{
-                let result=try await Release.load(api)
-                guard urls.count==1,Release.endpoint(urls[0])==api else{return}
-                assets=result
-                releaseStatus=assets.isEmpty ? "No downloadable assets found.":""
-              }catch{releaseStatus="Public release unavailable. Try a direct link."}
+              do {
+                let result = try await Release.load(api)
+                guard urls.count == 1, Release.endpoint(urls[0]) == api else { return }
+                assets = result
+                releaseStatus = assets.isEmpty ? "No downloadable assets found." : ""
+              } catch { releaseStatus = "Public release unavailable. Try a direct link." }
             }
           }
-          if !assets.isEmpty{
-            Menu("Choose file"){
-              ForEach(assets){file in
-                Button(file.name+" · "+bytes(file.size)){
-                  m.input=file.browser_download_url.absoluteString
-                  name=file.name;hash=file.hash
+          if !assets.isEmpty {
+            Menu("Choose file") {
+              ForEach(assets) { file in
+                Button(file.name + " · " + bytes(file.size)) {
+                  m.input = file.browser_download_url.absoluteString
+                  name = file.name
+                  hash = file.hash
                 }
               }
             }
           }
           Text(releaseStatus).font(.caption)
-        }.onChange(of:m.input){_,_ in assets=[];releaseStatus=""}
+        }.onChange(of: m.input) { _, _ in
+          assets = []
+          releaseStatus = ""
+        }
       }
       if urls.count <= 1 {
         TextField("File name (optional)", text: $name).textFieldStyle(.roundedBorder)
@@ -132,7 +136,8 @@ extension AddPanel {
           dismiss()
         }.keyboardShortcut(.cancelAction)
         Button(urls.count > 1 ? "Add \(urls.count) downloads" : "Download") { submit() }
-          .keyboardShortcut(.defaultAction).disabled(!valid || !m.ready || (urls.count == 1 && Release.endpoint(urls[0]) != nil))
+          .keyboardShortcut(.defaultAction).disabled(
+            !valid || !m.ready || (urls.count == 1 && Release.endpoint(urls[0]) != nil))
       }
     }.padding(24).frame(width: 530)
   }
@@ -141,7 +146,7 @@ struct Preferences: View {
   @ObservedObject var m: Manager
   @LocalState var p: Policy
   @Environment(\.dismiss) var dismiss
-  @AppStorage("avoidMetered") var avoidMetered=false
+  @AppStorage("avoidMetered") var avoidMetered = false
   @AppStorage("notify") var notify = false
   var body: some View {
     VStack(alignment: .leading) {
@@ -150,8 +155,9 @@ struct Preferences: View {
         Section("Queue") {
           Stepper("Concurrent files: \(p.slots)", value: $p.slots, in: 1...8)
           Stepper("Requests per file: \(p.streams)", value: $p.streams, in: 1...8)
-          Text("Set to 1 for new one-use links. Single streams restart from zero.").font(.caption).foregroundStyle(
-            .secondary)
+          Text("Set to 1 for new one-use links. Single streams restart from zero.").font(.caption)
+            .foregroundStyle(
+              .secondary)
           Picker("Combined speed limit", selection: $p.limit) {
             ForEach(
               [
@@ -174,7 +180,9 @@ struct Preferences: View {
               : "Local time. UDM must be running and the Mac awake."
           ).font(.caption).foregroundStyle(.secondary)
         }
-        Toggle("Pause on expensive networks and Low Data Mode",isOn:$avoidMetered).onChange(of:avoidMetered){_,_ in m.updateNetwork()}
+        Toggle("Pause on expensive networks and Low Data Mode", isOn: $avoidMetered).onChange(
+          of: avoidMetered
+        ) { _, _ in m.updateNetwork() }
         Toggle("Notify when files finish", isOn: $notify).onChange(of: notify) { _, enabled in
           if enabled {
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) {
