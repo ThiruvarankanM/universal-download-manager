@@ -26,3 +26,39 @@ final class Manager:ObservableObject {
  var speed:Int{jobs.reduce(0){$0+$1.speed}}
  var filtered:[Download]{jobs.filter{scope.accepts($0) && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) || $0.host.localizedCaseInsensitiveContains(search))}}
 }
+extension Manager{
+ func start(){
+ let output=Pipe()
+ process.standardOutput=output
+ process.standardInput=commands
+ process.executableURL=Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/udm")
+ process.arguments=["serve",profile.path]
+ process.terminationHandler={ [weak self] _ in
+ DispatchQueue.main.async{
+ guard let self else{return}
+ self.ready=false
+ if self.quitting {NSApp.reply(toApplicationShouldTerminate:true)}
+ else {self.error="Download service stopped. Quit and reopen UDM. Check that another copy is not running."}
+ }
+ }
+ do{try process.run()}catch{self.error=error.localizedDescription;return}
+ DispatchQueue.global(qos:.userInitiated).async{
+ var buffer=Data()
+ while true{
+ let chunk=output.fileHandleForReading.availableData
+ if chunk.isEmpty{break}
+ buffer.append(chunk)
+ while let index=buffer.firstIndex(of:10){
+ let data=buffer.prefix(upTo:index)
+ buffer.removeSubrange(...index)
+ if let snap=try? JSONDecoder().decode(Snapshot.self,from:data){DispatchQueue.main.async{self.receive(snap)}}
+ else if let message=try? JSONDecoder().decode([String:String].self,from:data)["error"]{DispatchQueue.main.async{self.error=message}}
+ }
+ }
+ }
+ Timer.scheduledTimer(withTimeInterval:1,repeats:true){[weak self] _ in
+ guard let self else{return}
+ self.history=Array(self.history.dropFirst())+[self.speed]
+ }
+ }
+}
