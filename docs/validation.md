@@ -1,6 +1,8 @@
 # Validation and release checks
 
-All thresholds below are proposed engineering targets. No benchmark has been run. Store results with the build revision and environment. Do not commit private URLs, credentials or download payloads.
+> **0.1.0 implementation** — See the [beta report](beta.md) for shipped features, test results and deviations. This document includes future work.
+
+All thresholds below are proposed engineering targets. The local beta measurements are recorded separately. Store results with the build revision and environment. Do not commit private URLs, credentials or download payloads.
 
 ## First reproducible demonstration
 

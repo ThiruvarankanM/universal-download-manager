@@ -1,5 +1,7 @@
 # Product and release scope
 
+> **0.1.0 implementation** — See the [beta report](beta.md) for shipped features, test results and deviations. This document includes future work.
+
 ## Who should choose UDM?
 
 A Mac user downloading 5–100 GB installers, creative assets, datasets or models should be able to keep working, change networks, and understand what happened after an interruption. The three outcomes to measure are bytes saved after recovery, how closely combined traffic follows a chosen budget, and how often a user can resolve a failure without starting over.

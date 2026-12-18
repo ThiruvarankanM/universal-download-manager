@@ -1,24 +1,38 @@
 # Universal Download Manager
 
-UDM is a planned native Mac download manager with a portable Rust engine. The first release focuses on large HTTP downloads that survive interruptions, share a bandwidth budget and explain when recovery needs help.
+[Download the Apple Silicon beta](https://github.com/ThiruvarankanM/universal-download-manager/releases/tag/v0.1.0) · [Quick start](QUICKSTART.md) · [Test report](docs/beta.md)
 
-**Status · Planning complete, implementation pending · 19 December 2026**
+UDM 0.1.0 pairs a SwiftUI macOS app with a Rust transfer engine. Paste or drop a direct HTTP(S) link, review a batch, or choose a file from a public GitHub release. Set one bandwidth budget for the queue, schedule downloads, pause on constrained networks and verify files against expected SHA-256 values.
 
-**What would make UDM worth switching to?** Test whether people can recover a large file with fewer repeated bytes, understand its verification status and keep several downloads within one bandwidth budget. See the [Mac competitor review](docs/research/market.md#mac-competitors-and-comparison-priorities) and [comparison tests](docs/validation.md#competitor-comparisons).
+The DMG contains a locally signed Mac app, an optional unpacked Chromium helper and a Safari bookmarklet. macOS may block a downloaded copy because this build lacks Apple notarization. The Mac app targets Apple Silicon and macOS 14 or later. Testing was on one Mac.
 
-## Start here
+## Build and verify
 
-The first demonstration is a 100 MiB download from a local test server. Kill the process at 80%, restart, retrieve only missing ranges and verify SHA-256. Change the file on the server without changing its size and repeat. UDM must refuse to combine versions.
+Install the pinned Rust toolchain, Apple command line tools with a recent Swift compiler, and Python 3. On Apple Silicon run the following from the repository root.
 
-| Question | Document |
-|---|---|
-| What should we build next? | [Milestones, ordered tasks and exit criteria](docs/roadmap.md) |
-| What will users see? | [Product scope and workflows](docs/product.md) |
-| Why choose this design? | [Architecture, storage and transfer rules](docs/architecture.md) |
-| How will we prove it works? | [Test plan, benchmarks and release checks](docs/validation.md) |
-| What do IDM and competing tools already do? | [Feature inventory and REA findings](docs/research/market.md) |
-| What did the engineering research change? | [Source notes and unresolved risks](docs/research/engineering.md) |
+```sh
+export MACOSX_DEPLOYMENT_TARGET=14.0
+cargo fmt --check
+cargo test --locked
+cargo clippy --locked --all-targets -- -D warnings
+scripts/build-mac.sh
+python3 tests/integration.py target/release/udm
+python3 tests/budget.py target/release/udm
+bash scripts/smoke.sh
+scripts/package.sh
+```
 
-**Agreed direction** — Mac first, SwiftUI and AppKit, a shared Rust download engine, then Windows and Linux. The release scope, thresholds and individual libraries below are proposals to validate. No application binary, speed results or compatibility claims exist yet.
+The build places the app and disk image in dist. The smoke test launches a separate app against a temporary profile. The budget test serves five concurrent files over loopback for just over one minute.
 
-For the next session, start with UDM-01 in the roadmap. When a task passes its acceptance test, check it off and link its commit or test report. Keep the next open task and any blocker visible here.
+## Implementation and plans
+
+The executable in engine/ supports a standalone get command and a private serve protocol. The Mac app starts one helper process and exchanges JSON over pipes. SQLite holds the queue and range journal. A separate local key encrypts source URLs. See [storage limitations](QUICKSTART.md#local-data).
+
+The following documents describe the design and longer-term goals. Use the [beta report](docs/beta.md) to distinguish tested functionality from planned changes.
+
+- [Product scope](docs/product.md)
+- [Architecture](docs/architecture.md)
+- [Roadmap](docs/roadmap.md)
+- [Validation protocol](docs/validation.md)
+- [Market research](docs/research/market.md)
+- [Engineering sources](docs/research/engineering.md)

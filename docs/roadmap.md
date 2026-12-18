@@ -1,10 +1,12 @@
 # Implementation roadmap
 
+> **0.1.0 implementation** — See the [beta report](beta.md) for shipped features, test results and deviations. This document includes future work.
+
 Work top to bottom within each milestone. The IDs are project-local task references. Check a box only after linking evidence. This is a planning document, not a list of existing GitHub issues.
 
 ## M0 · Reproducible development environment
 
-**Next task is UDM-01.** On the planning Mac, Swift 6.3.3 and Node 25.9.0 were on PATH. Cargo and rustc were unavailable. The active developer directory pointed at Command Line Tools and xcodebuild could not use full Xcode. This inventory describes one machine, not required versions.
+**Original environment inventory.** On the planning Mac, Swift 6.3.3 and Node 25.9.0 were on PATH. Cargo and rustc were unavailable. The active developer directory pointed at Command Line Tools and xcodebuild could not use full Xcode. This inventory describes one machine, not required versions.
 
 - [ ] **UDM-01** Prepare the Rust environment using [rustup](https://rustup.rs/) or a compatible existing installation. Record rustc -Vv and cargo -V, pin stable with rustfmt and Clippy. Create a Cargo workspace, core library and CLI. Commit the lockfile. Accept when a fresh checkout runs the CLI help and core tests with the lockfile.
 - [ ] **UDM-02** Configure CI for macOS, Windows and Linux. Run cargo fmt --all -- --check, cargo clippy --workspace --all-targets --locked -- -D warnings and cargo test --workspace --locked. Cache only dependencies. Use a Rust toolchain with Clippy and rustfmt. Require no signing credentials for pull requests. Accept when the same interval tests pass across all three.

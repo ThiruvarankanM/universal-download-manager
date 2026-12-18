@@ -1,5 +1,7 @@
 # Architecture and correctness rules
 
+> **0.1.0 implementation** — See the [beta report](beta.md) for shipped features, test results and deviations. This document includes future work.
+
 ## Proposed layout
 
 | Path | Owner and boundary |
