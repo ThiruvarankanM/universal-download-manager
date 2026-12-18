@@ -103,3 +103,25 @@ impl Run{
  w.sync_data()?;self.store.record(&j.id,a,b,&digest)
  }
 }
+impl Run{
+ fn parallel(&self,j:&Job,n:u64)->Result<()>{
+ let work=self.pending(j,n)?;
+ let next=std::sync::atomic::AtomicUsize::new(0);
+ let errors=Mutex::new(None);
+ thread::scope(|s|{
+ for _ in 0..self.streams.min(work.len()){
+ s.spawn(||{
+ while !self.stop.load(SeqCst){
+ let Some(&a)=work.get(next.fetch_add(1,SeqCst)) else{break};
+ let b=end(a,n);
+ if let Err(e)=self.request(j,Some((a,b))).and_then(|r|self.piece(j,r,a,b)){
+ let mut err=errors.lock().unwrap(); if err.is_none(){*err=Some(e);}self.stop.store(true,SeqCst);break;
+ }
+ }
+ });
+ }
+ });
+ if let Some(e)=errors.into_inner().unwrap(){return Err(e)}
+ ensure!(self.bytes.load(SeqCst)==n,"Incomplete coverage");Ok(())
+ }
+}
