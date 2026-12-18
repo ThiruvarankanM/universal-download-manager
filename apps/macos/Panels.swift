@@ -7,6 +7,8 @@ struct AddPanel: View {
   @Environment(\.dismiss) var dismiss
   @AppStorage("folder") var folder = FileManager.default.urls(
     for: .downloadsDirectory, in: .userDomainMask)[0].path
+  @LocalState var assets=[Release.Asset]()
+  @LocalState var releaseStatus=""
   @LocalState var hash = ""
   @LocalState var name = ""
   var urls: [String] { m.input.split(whereSeparator: { $0.isWhitespace }).map(String.init) }
@@ -75,6 +77,32 @@ extension AddPanel {
         .padding(6).background(
           Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8)
         ).overlay(RoundedRectangle(cornerRadius: 8).stroke(.quaternary))
+      if urls.count==1,let api=Release.endpoint(urls[0]){
+        HStack{
+          Button("Find release files"){
+            releaseStatus="Looking up release…"
+            Task { @MainActor in
+              do{
+                let result=try await Release.load(api)
+                guard urls.count==1,Release.endpoint(urls[0])==api else{return}
+                assets=result
+                releaseStatus=assets.isEmpty ? "No downloadable assets found.":""
+              }catch{releaseStatus="Public release unavailable. Try a direct link."}
+            }
+          }
+          if !assets.isEmpty{
+            Menu("Choose file"){
+              ForEach(assets){file in
+                Button(file.name+" · "+bytes(file.size)){
+                  m.input=file.browser_download_url.absoluteString
+                  name=file.name;hash=file.hash
+                }
+              }
+            }
+          }
+          Text(releaseStatus).font(.caption)
+        }.onChange(of:m.input){_,_ in assets=[];releaseStatus=""}
+      }
       if urls.count <= 1 {
         TextField("File name (optional)", text: $name).textFieldStyle(.roundedBorder)
         TextField("Expected SHA-256 (optional)", text: $hash).textFieldStyle(.roundedBorder)
@@ -104,7 +132,7 @@ extension AddPanel {
           dismiss()
         }.keyboardShortcut(.cancelAction)
         Button(urls.count > 1 ? "Add \(urls.count) downloads" : "Download") { submit() }
-          .keyboardShortcut(.defaultAction).disabled(!valid || !m.ready)
+          .keyboardShortcut(.defaultAction).disabled(!valid || !m.ready || (urls.count == 1 && Release.endpoint(urls[0]) != nil))
       }
     }.padding(24).frame(width: 530)
   }
