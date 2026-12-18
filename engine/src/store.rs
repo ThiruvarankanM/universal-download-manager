@@ -20,3 +20,15 @@ fn key(dir:&Path)->Result<ChaCha20Poly1305>{
  }
  ChaCha20Poly1305::new_from_slice(&fs::read(path)?).map_err(|_|anyhow::anyhow!("Invalid profile key"))
 }
+impl Store{
+ pub fn open(dir:&Path)->Result<Self>{
+ let guard=lock(dir)?;
+ let key=key(dir)?;
+ let db=Connection::open(dir.join("downloads.sqlite"))?;
+ db.execute_batch("PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;
+ CREATE TABLE IF NOT EXISTS queue (id TEXT PRIMARY KEY, seq INTEGER, job TEXT, source BLOB);
+ CREATE TABLE IF NOT EXISTS pieces (id TEXT REFERENCES queue ON DELETE CASCADE, start INTEGER, stop INTEGER, digest BLOB, PRIMARY KEY(id,start));
+ CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY, config TEXT);")?;
+ Ok(Self{db:Mutex::new(db),key,_lock:guard})
+ }
+}
