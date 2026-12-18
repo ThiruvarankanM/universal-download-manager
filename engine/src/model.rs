@@ -25,3 +25,7 @@ impl Job {
  Ok(Self{id:uuid::Uuid::new_v4().to_string(),host:url.host_str().unwrap().to_string(),path:path.into(),state:"queued".into(),note:String::new(),total:None,done:0,speed:0,expected,digest:String::new(),tag:String::new(),queued:chrono::Utc::now().timestamp(),retries:0,retry_at:0,cap:0,url:url.into()})
  }
 }
+impl Job{
+ pub fn part(&self)->PathBuf{self.path.with_file_name(format!(".udm-{}.part",self.id))}
+ pub fn status(&mut self,state:&str,note:&str){self.state=state.to_string();self.note=note.to_string();self.speed=0;}
+}
