@@ -107,6 +107,9 @@ impl Run {
 }
 impl Run {
     fn fresh(&self, j: &mut Job) -> Result<u64> {
+        if self.streams==1 || j.host=="github.com" {
+            return self.single(j,self.request(j,None)?)
+        }
         let r = match self.request(j, Some((0, BLOCK))) {
             Err(e) if e.to_string().starts_with("File size or range") => {
                 return self.single(j, self.request(j, None)?)

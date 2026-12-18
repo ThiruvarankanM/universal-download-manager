@@ -121,7 +121,7 @@ struct Preferences: View {
         Section("Queue") {
           Stepper("Concurrent files: \(p.slots)", value: $p.slots, in: 1...8)
           Stepper("Requests per file: \(p.streams)", value: $p.streams, in: 1...8)
-          Text("Request changes apply on the next start.").font(.caption).foregroundStyle(
+          Text("Set to 1 for new one-use links. Single streams restart from zero.").font(.caption).foregroundStyle(
             .secondary)
           Picker("Combined speed limit", selection: $p.limit) {
             ForEach(
