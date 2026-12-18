@@ -40,3 +40,31 @@ struct Library:View{
  }.padding(.top,10).navigationSplitViewColumnWidth(min:185,ideal:205,max:260)
  }
 }
+struct TransferRow:View{
+ @ObservedObject var m:Manager
+ let job:Download
+ var body:some View{
+ HStack(spacing:12){
+ Image(systemName:job.symbol).font(.system(size:21,weight:.medium)).foregroundStyle(job.tint).frame(width:42,height:46).background(job.tint.opacity(0.1),in:RoundedRectangle(cornerRadius:10))
+ VStack(alignment:.leading,spacing:6){
+ HStack{Text(job.name).fontWeight(.semibold).lineLimit(1).truncationMode(.middle);Spacer();Text(job.label).font(.caption.weight(.medium)).foregroundStyle(job.tint)}
+ if !job.complete{
+ ProgressView(value:job.fraction).progressViewStyle(.linear).tint(job.tint)
+ }
+ HStack{
+ Text(job.host).lineLimit(1)
+ Text("·")
+ Text(job.complete ? bytes(job.done):job.progress)
+ Spacer()
+ if job.speed>0 {Text(bytes(job.speed)+"/s").foregroundStyle(.primary);Text(job.remaining)}
+ }.font(.caption).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
+ }
+ Group{
+ if job.complete{Button{m.reveal(job)}label:{Image(systemName:"folder")}.help("Show in Finder")}
+ else if job.canPause{Button{m.action("pause",job)}label:{Image(systemName:"pause.fill")}.help("Pause")}
+ else if job.canResume{Button{m.action("resume",job)}label:{Image(systemName:"play.fill")}.help("Resume")}
+ else{ProgressView().controlSize(.small)}
+ }.buttonStyle(.borderless).frame(width:24)
+ }.padding(.vertical,9).padding(.horizontal,6).contentShape(Rectangle())
+ }
+}
