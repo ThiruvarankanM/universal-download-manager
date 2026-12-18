@@ -82,3 +82,34 @@ struct Actions:View{
  Button(j.complete ? "Remove from history":"Discard download…",role:.destructive){m.removal=j}.disabled(j.busy)
  }
 }
+struct Inspector:View{
+ @ObservedObject var m:Manager
+ let j:Download
+ func field(_ name:String,_ value:String)->some View{
+ VStack(alignment:.leading,spacing:4){Text(name).foregroundStyle(.secondary).font(.caption);Text(value).textSelection(.enabled).font(.callout).fixedSize(horizontal:false,vertical:true)}
+ }
+ var body:some View{
+ ScrollView{
+ VStack(alignment:.leading,spacing:17){
+ HStack{Text("Details").font(.headline);Spacer();Button{m.inspector=false}label:{Image(systemName:"xmark")}.buttonStyle(.plain)}
+ Divider()
+ Text(j.name).font(.title3.bold()).textSelection(.enabled)
+ field("Source",j.host)
+ field("Location",j.file.deletingLastPathComponent().path)
+ field("Status",j.note.isEmpty ? j.label:j.note)
+ if !j.complete{
+ field("Resume",j.partial ? "Saved ranges will be checked on restart.":"May restart from the beginning.")
+ Menu(j.cap>0 ? bytes(j.cap)+"/s":"Set file speed limit"){
+ ForEach([0,250000,500000,1000000,2000000,5000000,10000000],id:\.self){cap in Button(cap==0 ? "Unlimited":bytes(cap)+"/s"){m.send(["op":"cap","id":j.id,"cap":cap])}}
+ }
+ }
+ if !j.digest.isEmpty{
+ field("SHA-256",j.digest)
+ Text(j.expected.isEmpty ? "Calculated locally. No expected digest supplied.":j.expected==j.digest ? "Matches the expected digest.":"Does not match the expected digest.").font(.caption).foregroundStyle(.secondary)
+ }
+ if j.canResume{Button("New link…"){m.add()};Text("Saves a separate copy and preserves the partial file.").font(.caption).foregroundStyle(.secondary)}
+ Menu("Actions"){Actions(m:m,j:j)}
+ }.frame(maxWidth:.infinity,alignment:.leading).padding(18)
+ }.frame(width:235).background(.quaternary.opacity(0.22))
+ }
+}
