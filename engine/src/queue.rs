@@ -15,3 +15,18 @@ impl Queue{
  Ok(Self{store,jobs,limit:Arc::new(Limiter::new(policy.limit)),policy,client:client()?,workers:vec![],quitting:false})
  }
 }
+impl Queue{
+ pub fn add(&mut self,j:Job)->Result<()>{
+ for item in &self.jobs{let old=item.lock().unwrap();
+ ensure!(old.path!=j.path,"Name already in history. Choose a different name.");
+ ensure!(old.url!=j.url || matches!(old.state.as_str(),"complete"|"failed"|"paused"),"Link already in queue");
+ }
+ self.store.save(&j,self.jobs.len())?;self.jobs.push(Arc::new(Mutex::new(j)));Ok(())
+ }
+ pub fn snapshot(&self)->Value{
+ let jobs=self.jobs.iter().map(|a|serde_json::to_value(&*a.lock().unwrap()).unwrap()).collect::<Vec<_>>();
+ json!({"jobs":jobs,"policy":self.policy,"allowed":self.allowed()})
+ }
+ fn allowed(&self)->bool{self.policy.allows(Local::now().hour() as i32)}
+ pub fn idle(&self)->bool{self.workers.is_empty()}
+}
