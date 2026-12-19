@@ -3,6 +3,26 @@ from tkinter import messagebox
 with tempfile.TemporaryDirectory() as tmp:
     path=pathlib.Path(tmp)
     ui=runpy.run_path("UDM.pyw")
+    import io, json, queue, struct, uuid
+    inbox=queue.Queue()
+    session=ui["listen_browser"](path,inbox)
+    def submit(**fields):
+        payload=json.dumps(dict(request=str(uuid.uuid4()),media=False,**fields)).encode()
+        sink=io.BytesIO()
+        ui["relay"](path,io.BytesIO(struct.pack("=I",len(payload))+payload),sink)
+        return json.loads(sink.getvalue()[4:])
+    links=["https://example.org/a.zip?one","https://example.org/a.zip?two"]
+    assert "review" in submit(version=2,urls=links)
+    received=inbox.get(timeout=3)
+    assert list(received)==links
+    assert [p.name for _,_,p in ui["suggestions"](received,path)]==["a.zip","a (2).zip"]
+    assert "error" in submit(version=2,urls=links+["file:///etc/passwd"])
+    assert "error" in submit(version=1,url="https://user@example.org/")
+    assert "review" in submit(version=1,url=links[0])
+    assert list(inbox.get(timeout=3))==links[:1]
+    session.unlink()
+    assert "error" in submit(version=1,url=links[0])
+    print("PASS native messaging and reviewed filenames")
     root=tk.Tk()
     desktop=ui["Desktop"](root,path/"profile")
     class Fixture(http.server.BaseHTTPRequestHandler):

@@ -16,6 +16,8 @@ install -m644 apps/portable/README.md "$stage/usr/share/doc/udm/README.md"
 ln -s ../lib/udm/udm "$stage/usr/bin/udm"
 printf '%s\n' '#!/bin/sh' 'exec /usr/bin/python3 -I /usr/lib/udm/UDM.pyw "$@"' > "$stage/usr/bin/udm-desktop"
 chmod 755 "$stage/usr/bin/udm-desktop"
+printf '%s\n' '#!/bin/sh' 'exec /usr/bin/python3 -I /usr/lib/udm/UDM.pyw --browser "$@"' > "$stage/usr/lib/udm/udm-browser"
+chmod 755 "$stage/usr/lib/udm/udm-browser"
 version=$("$stage/usr/lib/udm/udm" --version | head -1 | awk '{print $NF}')
 glibc=$(objdump -T "$stage/usr/lib/udm/udm" | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1 | cut -d_ -f2)
 cat > "$stage/DEBIAN/control" <<EOF
