@@ -107,8 +107,9 @@ def listen_browser(profile,inbox):
     except Exception:
         server.close()
         raise
+    stopped=threading.Event()
     def serve():
-        while True:
+        while not stopped.is_set():
             try:
                 with server.accept() as channel:
                     if not channel.poll(3):continue
@@ -120,7 +121,11 @@ def listen_browser(profile,inbox):
             except Exception:
                 break
     threading.Thread(target=serve,daemon=True).start()
-    return session
+    def disconnect():
+        stopped.set()
+        server.close()
+        session.unlink(missing_ok=True)
+    return disconnect
 
 def suggestions(links,directory):
     used=set()
@@ -295,7 +300,7 @@ class Desktop:
 
     def close(self):
         if self.session:
-            self.session.unlink(missing_ok=True)
+            self.session()
             self.session=None
         if self.proc.poll() is not None:self.root.destroy()
         elif not self.closing:
@@ -322,7 +327,7 @@ def self_test():
                 capture_output=True,timeout=20,check=True,env=dict(os.environ,LOCALAPPDATA=tmp,
                 XDG_DATA_HOME=tmp,PYINSTALLER_RESET_ENVIRONMENT="1")).stdout
             assert json.loads(reply[4:])=={"review":request} and list(inbox.get(timeout=3))==[link]
-            session.unlink()
+            session()
         def check():
             if desktop.policy:
                 desktop.close()

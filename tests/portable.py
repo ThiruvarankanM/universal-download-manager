@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "error" in submit(version=1,url="https://user@example.org/")
     assert "review" in submit(version=1,url=links[0])
     assert list(inbox.get(timeout=3))==links[:1]
-    session.unlink()
+    session()
     assert "error" in submit(version=1,url=links[0])
     print("PASS native messaging and reviewed filenames")
     root=tk.Tk()
