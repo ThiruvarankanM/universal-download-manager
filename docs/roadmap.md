@@ -1,14 +1,14 @@
 # Implementation roadmap
 
-> **0.2.0 public beta** — See the [measured results and limitations](v0.2.0.md), [CI runs](https://github.com/ThiruvarankanM/universal-download-manager/actions/workflows/verify.yml) and [0.1.0 baseline](beta.md). A partially delivered item remains unchecked.
+> **0.3.0 public beta** — See the [measured results and limitations](v0.3.0.md), [CI runs](https://github.com/ThiruvarankanM/universal-download-manager/actions/workflows/verify.yml) and [0.1.0 baseline](beta.md). A partially delivered item remains unchecked.
 
 | Milestone | Delivered so far | Remaining acceptance work |
 | --- | --- | --- |
 | M0 · 01–04 | Pinned Cargo workspace, CLI, CI matrix, SwiftUI app and process interface | Separate library, Xcode project and strict Swift 6 testing. JSON pipes replaced planned UniFFI bindings |
-| M1 · 05–09 | [Loopback recovery](../tests/integration.py), durable intervals, conditional resume, migration backups | Exhaustive interval and crash-boundary tests |
-| M2 · 10–13 | Per-host limit, job and queue caps, schedules, metered holds, [five-job test](../tests/budget.py) | Network comparisons, priority fairness under change, sleep and clock tests |
-| M3 · 14–19 | [Mac UI](../apps/macos), Keychain option, browser review, release and model selection, partial repair | Safari extension, full native handoff tests, removable disks, accessibility and live Keychain tests |
-| M4 · 20–23 | Public beta downloads, checksums, local upgrade and backup | Licensing review, signed distribution, rollback exercise, consented testers and stable launch |
+| M1 · 05–09 | [Loopback recovery](../tests/integration.py), durable intervals, conditional resume, migration backups | [Crash checkpoints](../tests/crash.py) pass locally. Exhaustive intervals and physical power loss remain open |
+| M2 · 10–13 | Per-host limit, job and queue caps, schedules, metered holds, [five-job test](../tests/budget.py) | [Loopback comparisons](results/0.3.0-loopback.jsonl) show a fast-source regression. Network comparisons, priority fairness under change, sleep and clock tests |
+| M3 · 14–19 | [Mac UI](../apps/macos), Keychain option, browser review, release and model selection, partial repair | Live Safari extension and full native handoff tests, removable disks, accessibility and live Keychain tests |
+| M4 · 20–23 | Public beta downloads, signed update metadata, checksums, local upgrade and backup | Licensing review, signed distribution, rollback exercise, consented testers and stable launch |
 | M5 · 24–27 | [Model paths](../tests/Providers.swift), [media fixtures](../tests/media.py), [portable clients](../apps/portable) | User comparisons, piece manifests, provider edge cases, native storage and production installers |
 
 Work top to bottom within each milestone. The IDs are project-local task references. Check a box only after linking evidence. This is a planning document, not a list of existing GitHub issues.
@@ -18,7 +18,7 @@ Work top to bottom within each milestone. The IDs are project-local task referen
 **Original environment inventory.** On the planning Mac, Swift 6.3.3 and Node 25.9.0 were on PATH. Cargo and rustc were unavailable. The active developer directory pointed at Command Line Tools and xcodebuild could not use full Xcode. This inventory describes one machine, not required versions.
 
 - [ ] **UDM-01** Prepare the Rust environment using [rustup](https://rustup.rs/) or a compatible existing installation. Record rustc -Vv and cargo -V, pin stable with rustfmt and Clippy. Create a Cargo workspace, core library and CLI. Commit the lockfile. Accept when a fresh checkout runs the CLI help and core tests with the lockfile.
-- [ ] **UDM-02** Configure CI for macOS, Windows and Linux. Run cargo fmt --all -- --check, cargo clippy --workspace --all-targets --locked -- -D warnings and cargo test --workspace --locked. Cache only dependencies. Use a Rust toolchain with Clippy and rustfmt. Require no signing credentials for pull requests. Accept when the same interval tests pass across all three.
+- [x] **UDM-02** [Three-platform run](https://github.com/ThiruvarankanM/universal-download-manager/actions/runs/50452745234) · [Workflow](../.github/workflows/verify.yml). Configure CI for macOS, Windows and Linux. Run cargo fmt --all -- --check, cargo clippy --workspace --all-targets --locked -- -D warnings and cargo test --workspace --locked. Cache only dependencies. Use a Rust toolchain with Clippy and rustfmt. Require no signing credentials for pull requests. Accept when the same interval tests pass across all three.
 - [ ] **UDM-03** Prepare [Xcode](https://developer.apple.com/xcode/), select the full developer directory and record xcodebuild -version. Create an empty macOS target. Confirm a local launch and unsigned CI build. This can proceed alongside the Rust work.
 - [ ] **UDM-04** Build a tiny UniFFI library with one fake job, a typed error and a changing snapshot. Generate Swift bindings from a clean checkout. Test strict Swift 6, UI detach and shutdown. If async bindings fail, isolate synchronous calls on a dedicated executor. Record the chosen interface before expanding it.
 

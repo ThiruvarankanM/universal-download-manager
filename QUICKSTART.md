@@ -1,4 +1,4 @@
-# Universal Download Manager 0.2.0
+# Universal Download Manager 0.3.0
 
 Apple Silicon Mac • macOS 14 or newer • Public beta
 
@@ -26,11 +26,21 @@ For public GitHub projects, paste a repository URL or a release page and choose 
 - A changed source or a checksum mismatch requires attention. Use New link to start a separate copy. When the expected SHA-256 is trusted and the new link supports ranges, UDM can reuse intact blocks and check the assembled file. The original partial stays until you discard it. Removing a completed entry leaves its saved file intact.
 - Downloaded means the transfer finished. Verified means a supplied digest matched. Neither is a malware scan.
 
+## Check and repair files
+
+Select a completed file, open Details and choose Check file now. A match means the file is unchanged since download. If the download had an expected SHA-256, choose Repair to a new copy to restore damaged or missing bytes. Keep the original history entry. A fresh range probe is required and incompatible servers or older history may require downloading the entire file again.
+
+If UDM reports a changed destination, reconnect the original disk and restore the original folder. A different folder at the same path can block resume. Choose a new destination if the folder identity has changed permanently.
+
+## Updates
+
+Choose Check for Updates from the app menu. Optional startup checks contact GitHub at most once per day after a successful check. Updates include beta versions. The app checks an Ed25519 signature on the version and SHA-256 and offers to save the verified disk image. Installation is manual. These project signatures are separate from Apple signing and notarization.
+
 ## Browser options
 
 Drag public download links into UDM or use Shift-Command-V to open the clipboard for review. For optional browser tools, copy the Browser folder off the disk image before ejecting it.
 
-- Safari — Open Safari.html and drag the button to Favorites. It is a bookmarklet.
+- Safari — A development web extension is embedded. This ad hoc build may be unavailable in Safari settings. The fallback is to open Safari.html and drag its bookmarklet to Favorites.
 - Chrome or Chromium — In the extensions manager enable Developer mode and load the unpacked chromium folder. Right-click a link and choose Send link to UDM. The toolbar also offers page scanning and capture of explicit download links for the current tab.
 - Firefox — For temporary testing, load firefox/manifest.json from about:debugging. Restarting Firefox removes the temporary extension.
 - For direct handoff, open UDM settings, then select Enable under Browser connector. Select Remove before moving or deleting UDM. A handoff opens review and requires your confirmation.
