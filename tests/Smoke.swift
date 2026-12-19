@@ -37,7 +37,10 @@ func startSmokeTest() {
       try! input.fileHandleForWriting.close()
     case 1:
       guard m.panel == .add else {return}
-      precondition(m.input == link)
+      if ProcessInfo.processInfo.environment["UDM_BATCH_TEST"] == "1" {
+        precondition(m.input == link+"\n"+link+"?a=b&c=d")
+        m.input=link
+      } else {precondition(m.input == link)}
       m.panel = nil
       m.send([
         "op": "add", "url": m.input, "path": m.profile.appendingPathComponent("Example.zip").path,

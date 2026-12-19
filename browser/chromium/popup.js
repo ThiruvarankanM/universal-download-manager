@@ -1,53 +1,106 @@
-const api=globalThis.browser??chrome;
-const statusText=document.querySelector("#status");
-async function start(){
- const [tab]=await api.tabs.query({active:true,currentWindow:true});
- if(!tab || tab.incognito || !/^https?:/.test(tab.url)) throw new Error("Open an ordinary web page.");
- const [{result}]=await api.scripting.executeScript({target:{tabId:tab.id},func:()=>{
-   const links=Array.from(document.querySelectorAll("video,audio,source,a[href]"),x=>x.currentSrc||x.src||x.href);
-   const media=performance.getEntriesByType("resource").map(x=>x.name).filter(x=>/\.(mp4|webm|m4a|m3u8|mpd|mp3)(\?|$)/i.test(x));
-   return [...new Set([...media,...links])].filter(x=>/^https?:/.test(x)).slice(0,100);
- }});
- for(const link of result){
-   const u=new URL(link);
-   if(u.username||u.password)continue;
-   const row=document.createElement("li"),label=document.createElement("span");
-   label.textContent=u.hostname+" · "+(u.pathname.split("/").pop()||"Link");
-   label.title=u.origin+u.pathname;
-   row.append(label);
-   for(const media of [false,true]){
-     const button=document.createElement("button");
-     button.textContent=media?"Media":"File";
-     button.onclick=async ()=>{
-       const ok=await api.runtime.sendMessage({op:"send",url:link,media});
-       statusText.textContent=ok?"Review in UDM.":"Enable the connector in UDM settings or use the link context menu.";
-     };
-     row.append(button);
-   }
-   document.querySelector("#links").append(row);
- }
- statusText.textContent=result.length+" links found";
- document.querySelector("#capture").onclick=async ()=>{
-   const [{result:enabled}]=await api.scripting.executeScript({target:{tabId:tab.id},func:()=>{
-     if(globalThis.udmListener){
-       document.removeEventListener("click",globalThis.udmListener,true);
-       globalThis.udmListener=null;
-       return false;
-     }
-     globalThis.udmListener=async e=>{
-       const a=e.target.closest?.("a[download]");
-       if(!a||!e.isTrusted||e.button!==0||e.defaultPrevented||e.altKey||e.ctrlKey||e.shiftKey||e.metaKey||!/^https?:/.test(a.href))return;
-       const url=a.href;
-       e.preventDefault();
-       try{if(await (globalThis.browser??chrome).runtime.sendMessage({op:"send",url,media:false}))return;}catch{}
-       if(confirm("UDM is unavailable. Continue in this browser?")){
-         const fallback=document.createElement("a");fallback.href=url;fallback.download=a.download;fallback.click();
-       }
-     };
-     document.addEventListener("click",globalThis.udmListener,true);
-     return true;
-   }});
-   statusText.textContent=enabled?"Download attributes intercepted until navigation. Click again to disable.":"Browser downloads restored.";
- };
+const api = globalThis.browser ?? chrome;
+const el = id => document.getElementById(id);
+const selected = new Set();
+let items=[], visible=[], busy=false;
+function status(text) { el("status").textContent=text; }
+function include(url) {
+  if (selected.has(url)) return true;
+  if (selected.size>=100 || [...selected,url].join("").length>24576) return false;
+  selected.add(url);
+  return true;
 }
-start().catch(()=>statusText.textContent="Open a regular HTTP or HTTPS tab.");
+function controls() {
+  const choices=visible.filter(x=>!x.stream);
+  const checked=choices.filter(x=>selected.has(x.url)).length;
+  el("count").textContent=visible.length+" shown · "+selected.size+" selected";
+  el("all").disabled=!choices.length;
+  el("all").checked=checked>0 && checked===choices.length;
+  el("all").indeterminate=checked>0 && checked<choices.length;
+  el("send").disabled=busy || !selected.size;
+  el("copy").disabled=el("clear").disabled=!selected.size;
+  el("send").textContent=selected.size ? "Review "+selected.size+" in UDM" : "Review in UDM";
+  status(items.length ? (visible.length ? "Select files to review. Streams use Media." : "No matching links.") : "No HTTP or HTTPS links found.");
+}
+async function send(message) {
+  if(busy)return;
+  busy=true; controls(); status("Opening UDM…");
+  let ok=false;
+  try {ok=await api.runtime.sendMessage(message);} catch {}
+  busy=false; controls();
+  status(ok ? "Review in UDM before starting." : "Could not open UDM. Enable the connector or copy the selected links.");
+}
+function render() {
+  const query=el("query").value.toLowerCase().trim();
+  const type=el("kind").value;
+  visible=items.filter(x=>(type==="likely" ? x.type!=="Other" : !type || x.type===type) &&
+    (x.name+" "+x.host).toLowerCase().includes(query));
+  const list=el("links");
+  list.replaceChildren();
+  for(const item of visible) {
+    const row=document.createElement("li"),label=document.createElement("label");
+    const box=document.createElement("input"),text=document.createElement("span");
+    const name=document.createElement("b"),meta=document.createElement("small");
+    box.type="checkbox"; box.checked=selected.has(item.url); box.disabled=item.stream;
+    box.onchange=()=>{
+      const full=box.checked && !include(item.url);
+      if (!box.checked) selected.delete(item.url);
+      box.checked=selected.has(item.url); controls();
+      if(full)status("Batch limit reached. Send these files first.");
+    };
+    name.textContent=item.name;
+    meta.textContent=item.type+" · "+item.host;
+    text.append(name,meta); label.append(box,text); row.append(label);
+    if(item.type==="Media" || item.type==="Other") {
+      const media=document.createElement("button");
+      media.textContent="Media";
+      media.setAttribute("aria-label","Export media from "+item.name);
+      media.onclick=()=>send({op:"send",url:item.url,media:true});
+      row.append(media);
+    }
+    list.append(row);
+  }
+  controls();
+}
+async function start() {
+  const [tab]=await api.tabs.query({active:true,currentWindow:true});
+  if(!tab || tab.incognito || !/^https?:/.test(tab.url)) throw new Error();
+  async function run(mode) {
+    const [entry]=await api.scripting.executeScript({target:{tabId:tab.id},func:inspectPage,args:[mode]});
+    if(entry.result===undefined) throw new Error();
+    return entry.result;
+  }
+  const data=await run("scan");
+  items=data.items;
+  if (data.total>items.length) el("count").title="Showing the first 500 ranked links.";
+  for(const type of [...new Set(items.map(x=>x.type))].sort())
+    el("kind").add(new Option(type,type));
+  if (!items.some(x=>x.type!=="Other")) el("kind").value="";
+  el("kind").onchange=el("query").oninput=render;
+  el("clear").onclick=()=>{selected.clear();render();};
+  el("all").onchange=()=>{
+    let limited=false;
+    for(const item of visible) {
+      if(item.stream)continue;
+      if(!el("all").checked)selected.delete(item.url);
+      else if(!include(item.url))limited=true;
+    }
+    render();
+    if(limited)status("Batch limit reached. Send these files first.");
+  };
+  el("send").onclick=()=>send({op:"batch",urls:[...selected]});
+  el("copy").onclick=async()=>{
+    try {await navigator.clipboard.writeText([...selected].join("\n")); status("Copied. Paste into UDM with Shift-Command-V.");}
+    catch {status("Clipboard unavailable. Use the browser link menu.");}
+  };
+  const toggle=el("capture");
+  toggle.checked=data.enabled;toggle.disabled=false;
+  toggle.onchange=async()=>{
+    toggle.disabled=true;
+    try {
+      toggle.checked=await run("toggle");toggle.disabled=false;
+      status(toggle.checked?"Capturing in this tab until navigation.":"Capture disabled.");
+    } catch {status("Tab changed. Reopen the extension.");}
+  };
+  render();
+}
+start().catch(()=>status("Open a regular HTTP or HTTPS tab and try again."));

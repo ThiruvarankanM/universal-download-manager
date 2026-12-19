@@ -4,7 +4,7 @@ folder=pathlib.Path("browser/chromium").resolve()
 manifest=json.loads((folder/"manifest.json").read_text())
 extension="".join(chr(ord("a")+int(ch,16)) for ch in hashlib.sha256(base64.b64decode(manifest['key'])).hexdigest()[:32])
 origin="chrome-extension://"+extension+"/"
-host=pathlib.Path(".build/test-host").resolve()
+host=pathlib.Path(".build/Smoke.app/Contents/MacOS/udm-browser").resolve()
 def check(url,source=origin):
     message=json.dumps(dict(version=1,url=url,request=str(uuid.uuid4()),media=False)).encode()
     reply=subprocess.check_output([host,source],input=struct.pack("<I",len(message))+message,timeout=10)

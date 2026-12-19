@@ -11,7 +11,7 @@ cp apps/macos/Info.plist "$app/Contents/Info.plist"
 swift scripts/icon.swift
 iconutil -c icns .build/UDM.iconset -o "$app/Contents/Resources/UDM.icns"
 swiftc -O -parse-as-library -swift-version 5 -target arm64-apple-macos14.0 apps/macos/*.swift -o "$app/Contents/MacOS/UniversalDownloadManager"
-swiftc -O -target arm64-apple-macos14.0 browser/Host.swift -o "$app/Contents/MacOS/udm-browser"
+swiftc -parse-as-library -O -target arm64-apple-macos14.0 apps/macos/BrowserRequest.swift browser/Host.swift -o "$app/Contents/MacOS/udm-browser"
 codesign --force --sign - "$app/Contents/MacOS/udm-browser"
 codesign --force --sign - "$app/Contents/MacOS/udm"
 bash scripts/safari.sh

@@ -1,11 +1,14 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>UDM</title>
-<style>
-body{font:13px system-ui;color-scheme:light dark;background:Canvas;color:CanvasText;margin:16px;width:350px}
-h2{margin:0}small{display:block;margin:8px 0;line-height:1.5}button{border:0;border-radius:7px;padding:7px;color:white;background:#2157c9;cursor:pointer}
-li{display:flex;align-items:center;gap:6px;margin:10px 0}span{overflow:hidden;text-overflow:ellipsis;flex:1;white-space:nowrap}ul{padding:0;max-height:290px;overflow:auto}
-</style>
-<h2>Universal Download Manager</h2>
-<small>Links on this page · Select a public file to review it in UDM. Use Media for permitted streams.</small>
-<button id="capture">Review download clicks on this tab</button>
-<p id="status" role="status"></p><ul id="links"></ul>
-<script src="popup.js"></script></html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>UDM · Page downloads</title>
+<link rel="stylesheet" href="popup.css"></head><body>
+<header><strong>Page downloads</strong><span id="count"></span></header>
+<div class="tools"><input type="search" id="query" placeholder="Search file or host" aria-label="Search file or host">
+<select id="kind" aria-label="Filter by type"><option value="likely">Downloads</option><option value="">All links</option></select></div>
+<div class="tools"><label><input id="all" type="checkbox" disabled> Select visible files</label>
+<button id="clear" disabled>Clear</button></div>
+<ul id="links" aria-label="Page links"></ul>
+<p id="status" role="status">Scanning this tab…</p>
+<div class="tools"><button id="copy" disabled>Copy links</button><button id="send" disabled>Review in UDM</button></div>
+<footer><label><input id="capture" type="checkbox" disabled> Capture download clicks in this tab</label>
+<small>Includes download links, archives, installers and model files. Ends on navigation. Use a modifier key to bypass.</small></footer>
+<script src="discover.js"></script><script src="popup.js"></script></body></html>

@@ -193,12 +193,16 @@ extension Manager {
   private static var seen=[UUID]()
   func handle(_ link: URL) {
     guard link.scheme == "udm", ["add","media"].contains(link.host ?? ""),
-      let value = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?.first(
-        where: { $0.name == "url" })?.value, let url = URL(string: value),
-      ["http", "https"].contains(url.scheme?.lowercased() ?? "")
-    else { return }
-    guard value.utf8.count<=8192,!value.contains(where:{$0.isWhitespace}),url.host != nil,url.user==nil,url.password==nil else{return}
-    if let id=URLComponents(url:link,resolvingAgainstBaseURL:false)?.queryItems?.first(where:{$0.name=="request"})?.value.flatMap(UUID.init(uuidString:)){
+          link.absoluteString.utf8.count <= 80000,
+          let items = URLComponents(url:link,resolvingAgainstBaseURL:false)?.queryItems else {return}
+    let links = items.filter { $0.name == "url" }.map { $0.value ?? "" }
+    guard BrowserRequest.valid(links, media:link.host=="media") else { return }
+    if panel != nil && (panel != .add || replacement != nil || link.host=="media") {
+      error="Finish the open dialog, then send the link again."
+      return
+    }
+    let value = links.joined(separator:"\n")
+    if let id=items.first(where:{$0.name=="request"})?.value.flatMap(UUID.init(uuidString:)){
       if Self.seen.contains(id){return}
       Self.seen=Array((Self.seen+[id]).suffix(128))
     }

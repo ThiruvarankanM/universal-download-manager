@@ -45,7 +45,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     )
     p = subprocess.Popen(
         [app / "UniversalDownloadManager"],
-        env=dict(os.environ, UDM_BROWSER_TEST="1", UDM_TEST_DIR=tmp, UDM_TEST_URL=url),
+        env=dict(os.environ, UDM_BROWSER_TEST="1", UDM_BATCH_TEST="1", UDM_TEST_DIR=tmp, UDM_TEST_URL=url),
     )
     try:
         worker = (
@@ -58,7 +58,30 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
                 break
             time.sleep(0.1)
         assert worker.url == origin + "worker.js"
-        assert worker.evaluate("(url)=>handoff(url,false)", url)
+        page=context.new_page()
+        page.set_content(f"""<a href="https://example.org/guide">Article</a>
+          <a href="{url}#first">ZIP</a><a href="{url}#last">Duplicate</a>
+          <a href="{url}?a=b&c=d">Variant</a>
+          <a href="https://user:pw@example.org/private">Invalid</a>
+          <a href="https://example.org/model.gguf">Model</a>
+          <a href="https://example.org/movie.m3u8">Stream</a>""")
+        page.add_script_tag(path=str(folder/"discover.js"))
+        scan=page.evaluate("inspectPage('scan')")
+        assert [x["type"] for x in scan["items"]]==["Archives","Archives","Models","Media","Other"]
+        # Supply the isolated page snapshot as the activeTab result.
+        # The popup, runtime message, worker, native host and app run unchanged.
+        popup=context.new_page()
+        popup.add_init_script("""if(location.protocol==='chrome-extension:'){
+          chrome.tabs.query=async()=>[{id:1,url:'https://example.org'}];
+          chrome.scripting.executeScript=async()=>[{result:"""+json.dumps(scan)+"""}];
+        }""")
+        popup.goto(origin+"popup.html")
+        popup.locator("#kind").select_option("Archives",timeout=5000)
+        popup.locator("#all").check()
+        assert popup.locator("#links li").count()==2
+        assert "?a=b" not in popup.locator("body").inner_text()
+        popup.locator("#send").click()
+        popup.get_by_text("Review in UDM before starting.",exact=True).wait_for(timeout=6000)
         assert (
             p.wait(timeout=15) == 0
             and (root / "Example.zip").read_bytes() == b"x" * 65536

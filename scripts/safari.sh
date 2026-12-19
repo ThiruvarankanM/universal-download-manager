@@ -14,6 +14,6 @@ del data["key"]
 data["background"]={"scripts":["worker.js"],"persistent":False}
 file.write_text(json.dumps(data,indent=2))
 PY
-swiftc -parse-as-library -application-extension -O -target arm64-apple-macos14.0 browser/Safari/Handler.swift -Xlinker -e -Xlinker _NSExtensionMain -o "$contents/MacOS/UDMSafari"
+swiftc -parse-as-library -application-extension -O -target arm64-apple-macos14.0 browser/Safari/Handler.swift apps/macos/BrowserRequest.swift -Xlinker -e -Xlinker _NSExtensionMain -o "$contents/MacOS/UDMSafari"
 codesign --force --sign - --entitlements browser/Safari/Extension.entitlements "$extension"
 codesign --verify --strict "$extension"
