@@ -263,7 +263,8 @@ impl Run {
     fn piece(&self, j: &Job, mut r: Response, a: u64, b: u64) -> Result<()> {
         ensure!(
             r.status() == 206
-                && j.resource == hex::encode(Sha256::digest(r.url().as_str().as_bytes()))
+                && (!j.expected.is_empty()
+                    || j.resource == hex::encode(Sha256::digest(r.url().as_str().as_bytes())))
                 && strong(&j.tag)
                 && header(&r, ETAG) == j.tag,
             "Source changed or ignored ranges. Restart separately."

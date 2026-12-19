@@ -137,7 +137,9 @@ impl Run {
     }
     fn fresh(&self, j: &mut Job) -> Result<u64> {
         let permit = self.permit()?;
-        if self.streams == 1 || j.host == "github.com" {
+        if self.streams == 1
+            || (j.host == "github.com" || j.host == "huggingface.co") && j.expected.is_empty()
+        {
             return self.single(j, self.request(j, None)?);
         }
         let r = match self.request(j, Some((0, BLOCK))) {

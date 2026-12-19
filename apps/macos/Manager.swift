@@ -3,7 +3,7 @@ import SwiftUI
 import UserNotifications
 
 enum Panel: String, Identifiable {
-  case add, settings, media
+  case add, settings, media, repository
   var id: String { rawValue }
 }
 final class Manager: ObservableObject {

@@ -65,6 +65,7 @@ extension MainView {
       } label: {
         Label("Add links", systemImage: "plus")
       }.keyboardShortcut("n").help("Add downloads")
+      Button{m.panel = .repository}label:{Label("Model downloads",systemImage:"cube.transparent")}.help("Browse public Hugging Face models")
       Button {m.panel = .media} label:{Label("Media export",systemImage:"play.rectangle")}.keyboardShortcut("m",modifiers:[.command,.shift]).help("Export permitted media")
       Button {
         m.toggleHold()
@@ -94,6 +95,7 @@ struct Interactions: ViewModifier {
         switch panel {
         case .add: AddPanel(m: m)
         case .media: MediaPanel(session:m.media)
+        case .repository: RepositoryPanel(m:m)
         case .settings: Preferences(m: m, p: m.policy)
         }
       }
