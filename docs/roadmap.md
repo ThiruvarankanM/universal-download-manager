@@ -1,6 +1,15 @@
 # Implementation roadmap
 
-> **0.1.0 implementation** — See the [beta report](beta.md) for shipped features, test results and deviations. This document includes future work.
+> **0.2.0 public beta** — See the [measured results and limitations](v0.2.0.md), [CI runs](https://github.com/ThiruvarankanM/universal-download-manager/actions/workflows/verify.yml) and [0.1.0 baseline](beta.md). A partially delivered item remains unchecked.
+
+| Milestone | Delivered so far | Remaining acceptance work |
+| --- | --- | --- |
+| M0 · 01–04 | Pinned Cargo workspace, CLI, CI matrix, SwiftUI app and process interface | Separate library, Xcode project and strict Swift 6 testing. JSON pipes replaced planned UniFFI bindings |
+| M1 · 05–09 | [Loopback recovery](../tests/integration.py), durable intervals, conditional resume, migration backups | Exhaustive interval and crash-boundary tests |
+| M2 · 10–13 | Per-host limit, job and queue caps, schedules, metered holds, [five-job test](../tests/budget.py) | Network comparisons, priority fairness under change, sleep and clock tests |
+| M3 · 14–19 | [Mac UI](../apps/macos), Keychain option, browser review, release and model selection, partial repair | Safari extension, full native handoff tests, removable disks, accessibility and live Keychain tests |
+| M4 · 20–23 | Public beta downloads, checksums, local upgrade and backup | Licensing review, signed distribution, rollback exercise, consented testers and stable launch |
+| M5 · 24–27 | [Model paths](../tests/Providers.swift), [media fixtures](../tests/media.py), [portable clients](../apps/portable) | User comparisons, piece manifests, provider edge cases, native storage and production installers |
 
 Work top to bottom within each milestone. The IDs are project-local task references. Check a box only after linking evidence. This is a planning document, not a list of existing GitHub issues.
 

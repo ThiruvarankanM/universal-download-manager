@@ -1,10 +1,14 @@
 # Universal Download Manager
 
-[Download the Apple Silicon beta](https://github.com/ThiruvarankanM/universal-download-manager/releases/tag/v0.1.0) · [Quick start](QUICKSTART.md) · [Test report](docs/beta.md)
+[![Verify UDM](https://github.com/ThiruvarankanM/universal-download-manager/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/ThiruvarankanM/universal-download-manager/actions/workflows/verify.yml)
 
-UDM 0.1.0 pairs a SwiftUI macOS app with a Rust transfer engine. Paste or drop a direct HTTP(S) link, review a batch, or choose a file from a public GitHub release. Set one bandwidth budget for the queue, schedule downloads, pause on constrained networks and verify files against expected SHA-256 values.
+[Download the Apple Silicon beta](https://github.com/ThiruvarankanM/universal-download-manager/releases/tag/v0.2.0) · [Quick start](QUICKSTART.md) · [Test report](docs/v0.2.0.md)
 
-The DMG contains a locally signed Mac app, an optional unpacked Chromium helper and a Safari bookmarklet. macOS may block a downloaded copy because this build lacks Apple notarization. The Mac app targets Apple Silicon and macOS 14 or later. Testing was on one Mac.
+UDM 0.2.0 pairs a SwiftUI macOS app with a Rust transfer engine. Paste or drop a direct HTTP(S) link, review a batch, or choose a file from a public GitHub release. Set one bandwidth budget for the queue, schedule downloads, pause on constrained networks and verify files against expected SHA-256 values.
+
+The DMG contains a locally signed Mac app, optional unpacked Chromium and Firefox extensions and a Safari bookmarklet. macOS may block a downloaded copy because this build lacks Apple notarization. The Mac app targets Apple Silicon and macOS 14 or later. Testing was on one Mac.
+
+The Mac beta adds selective recovery when replacing a link with a trusted digest, a public Hugging Face model picker and optional media export using local tools. [Windows x64 and Linux x64 / ARM64 prototypes](apps/portable/README.md) use the same Rust engine.
 
 ## Build and verify
 
@@ -28,7 +32,7 @@ The build places the app and disk image in dist. The smoke test launches a separ
 
 The executable in engine/ supports a standalone get command and a private serve protocol. The Mac app starts one helper process and exchanges JSON over pipes. SQLite holds the queue and range journal. A separate local key encrypts source URLs. See [storage limitations](QUICKSTART.md#local-data).
 
-The following documents describe the design and longer-term goals. Use the [beta report](docs/beta.md) to distinguish tested functionality from planned changes.
+The following documents describe the design and longer-term goals. Use the [beta report](docs/v0.2.0.md) to distinguish tested functionality from planned changes.
 
 - [Product scope](docs/product.md)
 - [Architecture](docs/architecture.md)

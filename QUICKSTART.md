@@ -1,8 +1,8 @@
-# Universal Download Manager 0.1.0
+# Universal Download Manager 0.2.0
 
-Apple Silicon Mac • macOS 14 or newer • Private beta
+Apple Silicon Mac • macOS 14 or newer • Public beta
 
-If this Mac already has Universal Download Manager in your Applications folder, open that copy. For a fresh install, drag the application from the disk image into Applications. This private build is locally signed. It has no Apple Developer ID signature or notarization. macOS may block downloaded copies.
+If this Mac already has Universal Download Manager in your Applications folder, open that copy. For a fresh install, drag the application from the disk image into Applications. This beta build is locally signed. It has no Apple Developer ID signature or notarization. macOS may block downloaded copies.
 
 ## Download a file
 
@@ -12,13 +12,18 @@ If this Mac already has Universal Download Manager in your Applications folder, 
 
 For public GitHub projects, paste a repository URL or a release page and choose Find release files. Select one asset. UDM fills in a published SHA-256 when available. Public API limits apply.
 
+## Models and media
+
+- Choose Model downloads, enter a public Hugging Face ID such as google-bert/bert-base-uncased and select Find files. Filter and select up to 100 files. UDM pins the displayed revision and uses published LFS digests where available. Allow extra room for unknown sizes.
+- Shift-Command-M opens Media export. This optional feature requires local yt-dlp and FFmpeg installations. Only export content you have permission to save. Media runs outside the transfer queue and its speed limits. Avoid sensitive URLs because external tools can expose them.
+
 ## Control transfers
 
 - Command-comma opens transfer settings. Choose your overall speed cap, simultaneous files and maximum requests per file. A file can also have its own cap in Details.
 - Set matching start and stop hours for all-day downloading. A start later than the stop runs overnight. The Mac must be awake and UDM running. The queue hold button pauses all scheduling until you continue.
 - Close the window to keep downloading. Reopen from the menu bar. Command-Q stops work and saves resumable progress.
 - A direct link with stable byte ranges and a strong server identifier can resume. Other files may start from zero. For one-use links set requests per file to one before adding the link.
-- A changed source or a checksum mismatch requires attention. Use New link to start a separate copy. The original partial stays until you discard it. Removing a completed entry leaves its saved file intact.
+- A changed source or a checksum mismatch requires attention. Use New link to start a separate copy. When the expected SHA-256 is trusted and the new link supports ranges, UDM can reuse intact blocks and check the assembled file. The original partial stays until you discard it. Removing a completed entry leaves its saved file intact.
 - Downloaded means the transfer finished. Verified means a supplied digest matched. Neither is a malware scan.
 
 ## Browser options
@@ -26,10 +31,12 @@ For public GitHub projects, paste a repository URL or a release page and choose 
 Drag public download links into UDM or use Shift-Command-V to open the clipboard for review. For optional browser tools, copy the Browser folder off the disk image before ejecting it.
 
 - Safari — Open Safari.html and drag the button to Favorites. It is a bookmarklet.
-- Chrome or Chromium — In the extensions manager enable Developer mode and load the unpacked chromium folder. Right-click a link and choose Send link to UDM, then Open UDM.
+- Chrome or Chromium — In the extensions manager enable Developer mode and load the unpacked chromium folder. Right-click a link and choose Send link to UDM. The toolbar also offers page scanning and capture of explicit download links for the current tab.
+- Firefox — For temporary testing, load firefox/manifest.json from about:debugging. Restarting Firefox removes the temporary extension.
+- For direct handoff, open UDM settings, then select Enable under Browser connector. Select Remove before moving or deleting UDM. A handoff opens review and requires your confirmation.
 
-These shortcuts send public links through a custom URL scheme. The app asks you to review them first. Paste signed or private links directly into UDM. Websites that require browser cookies, POST requests, streaming players or DRM should stay in the browser.
+The Mac app receives public links through a custom URL scheme. The app asks you to review them first. Paste signed or private links directly into UDM. Websites that require browser cookies, POST requests, streaming players or DRM should stay in the browser.
 
 ## Local data
 
-macOS stores the queue in ~/Library/Application Support/Universal Download Manager. This folder contains the SQLite database and a local key for encrypted source links. Anyone with access to both can recover links. Protect the whole folder. Download names, hosts, paths and hashes are visible in the database. Incomplete files live in the destination folder as hidden .udm-*.part files.
+macOS stores the queue in ~/Library/Application Support/Universal Download Manager. This folder contains the SQLite database and a local key for encrypted source links. Anyone with access to both can recover links. Protect the whole folder. Settings offers an optional move to Keychain. Keep the file key if you need to roll back to 0.1.0. Back up the profile with UDM closed before upgrading. Download names, hosts, paths and hashes are visible in the database. Incomplete files live in the destination folder as hidden .udm-*.part files.
