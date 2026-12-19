@@ -115,7 +115,7 @@ with tempfile.TemporaryDirectory() as directory:
     print('PASS hold, duplicate and redaction',flush=True)
     policy.update(hold=False)
     send(op='policy',policy=policy)
-    until(lambda s:s['jobs'][0]['done']>2_000_000)
+    until(lambda s:s['jobs'][0]['saved']>=4*len(data))
     send(op='pause',id=jid)
     until(lambda s:s['jobs'][0]['state']=='paused')
     send(op='quit')
@@ -123,14 +123,59 @@ with tempfile.TemporaryDirectory() as directory:
     p=launch()
     snap=until(lambda s:True)
     assert snap['policy']==policy and snap['jobs'][0]['state']=='paused'
+    # Corrupt a previously saved piece. A separate transfer must retrieve that
+    # piece and skip all other validated ranges except its identity probe.
+    db=sqlite3.connect(profile/'downloads.sqlite')
+    saved=set(db.execute("select start, stop from pieces where id=?",(jid,)))
+    db.close()
+    assert len(saved)>=2
+    broken=max(saved)
+    part=root/('.udm-'+jid+'.part')
+    with part.open('r+b') as f:
+        f.seek(broken[0])
+        f.write(b"broken")
+    requests.clear()
+    policy.update(limit=0)
+    send(op='policy',policy=policy)
+    digest=hashlib.sha256(data*100).hexdigest()
+    send(op='replace',id=jid,url=base+'/big?fresh',path=str(root/'fresh.bin'),hash=digest)
+    finished=until(lambda s:len(s["jobs"])==2 and s["jobs"][1]["state"] in ["failed","complete"])['jobs'][1]
+    assert finished["digest"]==digest and finished["state"]=="complete",finished
+    assert set(requests).intersection(saved)=={(0,len(data)),broken}, requests
+    assert part.exists()
+    print("PASS trusted link replacement and selective repair",flush=True)
+    send(op='remove',id=finished['id'])
+    until(lambda s:len(s['jobs'])==1)
     send(op='remove',id=jid)
     until(lambda s:not s['jobs'])
     assert not (root/('.udm-'+jid+'.part')).exists()
     print('PASS pause, relaunch and discard',flush=True)
+    send(op='network',hold=True)
+    until(lambda s:not s['allowed'])
+    send(op='add',url=base+'/whole',path=str(root/'network'))
+    queued=until(lambda s:s['jobs'])['jobs'][0]
+    assert queued['state']=='queued'
+    send(op='network',hold=False)
+    until(lambda s:s['jobs'][0]['state']=='complete')
+    send(op='remove',id=queued['id'])
+    until(lambda s:not s['jobs'])
+    assert (root/'network').is_file()
+    print("PASS metered network hold and history cleanup")
     send(op='add',url=base+'/throttle',path=str(root/'later'))
     job=until(lambda s:s['jobs'][0]['state']=='waiting')['jobs'][0]
     assert job['retry_at']>=int(time.time())+55
     send(op='quit')
     p.communicate(timeout=5)
+    db=sqlite3.connect(profile/'downloads.sqlite')
+    db.execute("PRAGMA user_version=0")
+    db.close()
+    p=launch()
+    assert until(lambda s:True)["jobs"][0]["state"]=="waiting"
+    send(op='quit')
+    p.communicate(timeout=5)
+    backup=sqlite3.connect(profile/'before-v1.sqlite')
+    assert backup.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
+    backup.close()
+    print("PASS database migration and backup")
     server.shutdown()
     print('PASS Retry-After')

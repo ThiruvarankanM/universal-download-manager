@@ -3,11 +3,12 @@ import SwiftUI
 import UserNotifications
 
 enum Panel: String, Identifiable {
-  case add, settings
+  case add, settings, media
   var id: String { rawValue }
 }
 final class Manager: ObservableObject {
   static let shared = Manager()
+  let media=MediaSession()
   @Published var jobs = [Download]()
   @Published var policy = Policy()
   @Published var allowed = true
@@ -154,6 +155,7 @@ extension Manager {
   }
   func stop() -> NSApplication.TerminateReply {
     guard process.isRunning else { return .terminateNow }
+    if media.running{media.cancel()}
     quitting = true
     send(["op": "quit"])
     return .terminateLater
