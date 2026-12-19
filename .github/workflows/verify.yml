@@ -41,3 +41,46 @@ jobs:
           python tests/integration.py "$exe"
       - if: runner.os == 'macOS'
         run: scripts/build-mac.sh
+      - name: Check public model paths and build the disk image
+        if: runner.os == 'macOS'
+        run: |
+          swiftc -parse-as-library apps/macos/ModelSnapshot.swift tests/Providers.swift -o .build/providers
+          .build/providers
+          bash scripts/package.sh
+          cd dist
+          shasum -a 256 -c UDM-macOS-arm64.dmg.sha256
+      - name: Exercise desktop download against local HTTP server
+        if: runner.os != 'macOS'
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          cp apps/portable/UDM.pyw target/release/
+          cd target/release
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python ../../tests/portable.py
+          else
+            sudo apt-get update -qq
+            sudo apt-get install -y python3-tk xvfb xauth
+            xvfb-run -a /usr/bin/python3 ../../tests/portable.py
+          fi
+      - name: Package the tested desktop client
+        if: runner.os != 'macOS'
+        shell: bash
+        run: |
+          mkdir -p dist target/release/UDM
+          cp apps/portable/README.md target/release/UDM.pyw target/release/UDM/
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            cp target/release/udm.exe target/release/UDM/
+            python -m zipfile -c dist/UDM-Windows-x64-preview.zip target/release/UDM
+          else
+            cp target/release/udm target/release/UDM/
+            tar -C target/release -czf dist/UDM-Linux-x64-preview.tar.gz UDM
+          fi
+      - name: Save build for release verification
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: UDM-${{ runner.os }}-${{ runner.arch }}
+          path: dist/UDM-*
+          if-no-files-found: error
+          retention-days: 7
