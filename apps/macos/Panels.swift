@@ -145,6 +145,7 @@ extension AddPanel {
 struct Preferences: View {
   @ObservedObject var m: Manager
   @LocalState var p: Policy
+  @LocalState var confirmingKey=false
   @Environment(\.dismiss) var dismiss
   @AppStorage("avoidMetered") var avoidMetered = false
   @AppStorage("notify") var notify = false
@@ -152,6 +153,15 @@ struct Preferences: View {
     VStack(alignment: .leading) {
       Text("Transfer settings").font(.title2.bold())
       Form {
+        Section("Privacy"){
+          if m.keychain{Label("Source key stored in Keychain", systemImage:"lock.fill")}
+          else{Button("Move source key to Keychain…"){confirmingKey=true}
+            .alert("Move the local key to this Mac’s Keychain?",isPresented:$confirmingKey){
+              Button("Move key"){m.send(["op":"secure"]);dismiss()}
+              Button("Cancel",role:.cancel){}
+            } message:{Text("You will need this Keychain to reopen the queue. macOS may ask for access after an app update.")}
+          }
+        }
         Section("Queue") {
           Stepper("Concurrent files: \(p.slots)", value: $p.slots, in: 1...8)
           Stepper("Requests per file: \(p.streams)", value: $p.streams, in: 1...8)
@@ -199,6 +209,6 @@ struct Preferences: View {
           dismiss()
         }.keyboardShortcut(.defaultAction)
       }
-    }.padding(20).frame(width: 470, height: 505)
+    }.padding(20).frame(width: 470, height: 610)
   }
 }

@@ -80,7 +80,7 @@ impl Queue {
             .iter()
             .map(|a| serde_json::to_value(&*a.lock().unwrap()).unwrap())
             .collect::<Vec<_>>();
-        json!({"jobs":jobs,"policy":self.policy,"allowed":self.allowed()})
+        json!({"keychain":self.store.keychain(),"jobs":jobs,"policy":self.policy,"allowed":self.allowed()})
     }
     fn allowed(&self) -> bool {
         !self.network_hold && self.policy.allows(Local::now().hour() as i32)
@@ -218,6 +218,8 @@ impl Queue {
     pub fn command(&mut self, v: &Value) -> Result<()> {
         let op = v["op"].as_str().unwrap_or("");
         match op {
+            #[cfg(target_os = "macos")]
+            "secure" => return self.store.secure(),
             "network" => {
                 self.network_hold = v["hold"].as_bool().unwrap_or(false);
                 return Ok(());

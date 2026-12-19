@@ -19,3 +19,4 @@ hex="0.4"
 ctrlc="3"
 [target.'cfg(target_os="macos")'.dependencies]
 xattr="1"
+security-framework="3"

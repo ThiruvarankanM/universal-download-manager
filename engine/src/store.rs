@@ -16,6 +16,7 @@ pub struct Store {
     db: Mutex<Connection>,
     key: ChaCha20Poly1305,
     _lock: File,
+    dir: std::path::PathBuf,
 }
 fn lock(dir: &Path) -> Result<File> {
     fs::create_dir_all(dir)?;
@@ -30,6 +31,21 @@ fn lock(dir: &Path) -> Result<File> {
 }
 fn key(dir: &Path) -> Result<ChaCha20Poly1305> {
     let path = dir.join("source.key");
+    #[cfg(target_os = "macos")]
+    if dir.join("keychain.id").exists() {
+        let account = fs::read_to_string(dir.join("keychain.id"))?;
+        let data = security_framework::passwords::get_generic_password(
+            "io.github.thiruvarankanm.udm.sources",
+            &account,
+        )
+        .context("Unlock Keychain to read the download queue")?;
+        return ChaCha20Poly1305::new_from_slice(&data)
+            .map_err(|_| anyhow::anyhow!("Invalid Keychain entry"));
+    }
+    ensure!(
+        path.exists() || !dir.join("downloads.sqlite").exists(),
+        "Missing source key. Restore your profile backup."
+    );
     if !path.exists() {
         let mut opts = OpenOptions::new();
         opts.write(true).create_new(true);
@@ -50,18 +66,74 @@ impl Store {
         let guard = lock(dir)?;
         let key = key(dir)?;
         let db = Connection::open(dir.join("downloads.sqlite"))?;
-        db.execute_batch("PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;
+        let version: i32 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        ensure!(
+            version <= 1,
+            "Newer UDM database. Update the app to open it."
+        );
+        if version == 0
+            && db.query_row(
+                "SELECT count(*) FROM sqlite_master WHERE name='queue'",
+                [],
+                |row| row.get::<_, i32>(0),
+            )? > 0
+        {
+            let backup = dir.join("before-v1.sqlite");
+            if !backup.exists() {
+                db.execute("VACUUM INTO ?", [backup.to_string_lossy().as_ref()])?;
+            }
+        }
+        db.execute_batch("PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; BEGIN IMMEDIATE;
  CREATE TABLE IF NOT EXISTS queue (id TEXT PRIMARY KEY, seq INTEGER, job TEXT, source BLOB);
  CREATE TABLE IF NOT EXISTS pieces (id TEXT REFERENCES queue ON DELETE CASCADE, start INTEGER, stop INTEGER, digest BLOB, PRIMARY KEY(id,start));
- CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY, config TEXT);")?;
+ CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY, config TEXT); PRAGMA user_version=1; COMMIT;")?;
         Ok(Self {
             db: Mutex::new(db),
             key,
             _lock: guard,
+            dir: dir.to_owned(),
         })
     }
 }
 impl Store {
+    pub fn keychain(&self) -> bool {
+        self.dir.join("keychain.id").exists()
+    }
+    #[cfg(target_os = "macos")]
+    pub fn secure(&self) -> Result<()> {
+        use security_framework::passwords::*;
+        if self.keychain() {
+            return Ok(());
+        }
+        let file = self.dir.join("source.key");
+        let data = fs::read(&file)?;
+        let check = ChaCha20Poly1305::new_from_slice(&data)
+            .map_err(|_| anyhow::anyhow!("Invalid local key"))?;
+        let nonce = ChaCha20Poly1305::generate_nonce(&mut OsRng);
+        let probe = self
+            .key
+            .encrypt(&nonce, b"verify".as_slice())
+            .map_err(|_| anyhow::anyhow!("Key validation failed"))?;
+        ensure!(
+            check.decrypt(&nonce, probe.as_slice()).is_ok(),
+            "Profile key changed"
+        );
+        let account = uuid::Uuid::new_v4().to_string();
+        let service = "io.github.thiruvarankanm.udm.sources";
+        set_generic_password(service, &account, &data)?;
+        ensure!(
+            get_generic_password(service, &account)? == data,
+            "Could not verify Keychain write"
+        );
+        let tmp = self.dir.join("keychain.pending");
+        let mut marker = File::create(&tmp)?;
+        marker.write_all(account.as_bytes())?;
+        marker.sync_all()?;
+        fs::rename(tmp, self.dir.join("keychain.id"))?;
+        File::open(&self.dir)?.sync_all()?;
+        fs::remove_file(file)?;
+        Ok(())
+    }
     pub fn save(&self, j: &Job, seq: usize) -> Result<()> {
         let nonce = ChaCha20Poly1305::generate_nonce(&mut OsRng);
         let mut data = nonce.to_vec();

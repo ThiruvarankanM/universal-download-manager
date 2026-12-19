@@ -19,6 +19,7 @@ final class Manager: ObservableObject {
   @Published var input = ""
   @Published var history = Array(repeating: 0, count: 50)
   @Published var ready = false
+  @Published var keychain = false
   @Published var networkHold = false
   private let monitor = NWPathMonitor()
   func applyNetwork(_ path: NWPath) {
@@ -125,6 +126,7 @@ extension Manager {
     jobs = snap.jobs
     policy = snap.policy
     allowed = snap.allowed
+    keychain = snap.keychain
     ready = true
     let n = jobs.filter(\.busy).count
     NSApp.dockTile.badgeLabel = n > 0 ? String(n) : nil

@@ -8,6 +8,7 @@ struct Snapshot: Decodable {
   let jobs: [Download]
   let policy: Policy
   let allowed: Bool
+  let keychain: Bool
 }
 struct Download: Decodable, Identifiable {
   let id, host, path, state, note, expected, digest, tag: String
