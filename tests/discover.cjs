@@ -40,3 +40,13 @@ async function press(a,extra={}) {
   assert.equal(click,null);
   console.log("PASS discovery, deduplication, capture scope and bypass");
 })().catch(e=>{console.error(e);process.exitCode=1});
+global.location.origin="https://example.org";
+let clicked="";
+global.document.createElement=()=>({click(){clicked=this.href;}});
+assert.equal(items[1].browserSave,true);
+assert.equal(scan("save",items[1].url,"https://example.org/changed"),false);
+assert.equal(scan("save","https://example.org/absent",location.href),false);
+anchors.push(link("https://other.example/file.zip"));
+assert.equal(scan("save",anchors.at(-1).href,location.href),false);
+assert.equal(scan("save",items[1].url,location.href),true);
+assert.equal(clicked,items[1].url);

@@ -16,6 +16,9 @@ function controls() {
   el("all").disabled=!choices.length;
   el("all").checked=checked>0 && checked===choices.length;
   el("all").indeterminate=checked>0 && checked<choices.length;
+  const eligible=selected.size===1 && items.some(i=>i.browserSave && selected.has(i.url));
+  el("browserSave").hidden=el("sessionHint").hidden=!eligible;
+  el("browserSave").disabled=busy;
   el("send").disabled=busy || !selected.size;
   el("copy").disabled=el("clear").disabled=!selected.size;
   el("send").textContent=selected.size ? "Review "+selected.size+" in UDM" : "Review in UDM";
@@ -64,8 +67,8 @@ function render() {
 async function start() {
   const [tab]=await api.tabs.query({active:true,currentWindow:true});
   if(!tab || tab.incognito || !/^https?:/.test(tab.url)) throw new Error();
-  async function run(mode) {
-    const [entry]=await api.scripting.executeScript({target:{tabId:tab.id},func:inspectPage,args:[mode]});
+  async function run(mode,...args) {
+    const [entry]=await api.scripting.executeScript({target:{tabId:tab.id},func:inspectPage,args:[mode,...args]});
     if(entry.result===undefined) throw new Error();
     return entry.result;
   }
@@ -89,8 +92,18 @@ async function start() {
   };
   el("send").onclick=()=>send({op:"batch",urls:[...selected]});
   el("copy").onclick=async()=>{
-    try {await navigator.clipboard.writeText([...selected].join("\n")); status("Copied. Paste into UDM with Shift-Command-V.");}
+    try {await navigator.clipboard.writeText([...selected].join("\n")); status("Copied. Paste into UDM or use Review clipboard.");}
     catch {status("Clipboard unavailable. Use the browser link menu.");}
+  };
+  el("browserSave").onclick=async()=>{
+    if (busy || selected.size!==1) return;
+    const [target]=selected;
+    if(!items.some(i=>i.browserSave && i.url===target)) return;
+    busy=true; controls();
+    let ok=false;
+    try { ok=await run("save",target,data.page); } catch {}
+    busy=false; controls();
+    status(ok ? "Requested in browser. Check your downloads." : "Page or link changed. Reopen the picker.");
   };
   const toggle=el("capture");
   toggle.checked=data.enabled;toggle.disabled=false;

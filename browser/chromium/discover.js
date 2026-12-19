@@ -1,5 +1,5 @@
 // This function is serialized by scripting.executeScript. Keep its dependencies local.
-function inspectPage(mode) {
+function inspectPage(mode, target, page) {
   const types = {
     Media: "m3u8 mpd mp4 m4v mkv mov avi webm mp3 m4a wav flac ogg opus aac",
     Archives: "zip rar 7z tar gz bz2 xz zst tgz iso",
@@ -21,6 +21,18 @@ function inspectPage(mode) {
       const type = Object.keys(types).find(k => types[k].split(" ").includes(ext)) || hint || "Other";
       return {url:u.href, name:name || "Untitled link", host:u.host, type, stream:["m3u8","mpd"].includes(ext)};
     } catch {}
+  }
+  if (mode === "save") {
+    const file=classify(target);
+    if (!file || file.stream || file.url!==target || location.href!==page ||
+        new URL(target).origin!==location.origin ||
+        !Array.from(document.querySelectorAll("a[href]")).some(a=>classify(a.href)?.url===target)) return false;
+    // Detached so neither page click listeners nor UDM capture handle this action.
+    const link=document.createElement("a");
+    link.href=target;
+    link.download="";
+    link.click();
+    return true;
   }
   if (mode === "toggle") {
     if (globalThis.udmListener) {
@@ -57,6 +69,8 @@ function inspectPage(mode) {
     const item = classify(url,hint);
     if (!item || item.url===current.href || (mediaOnly && item.type !== "Media")) return;
     const old = found.get(item.url);
+    item.browserSave = !item.stream && !mediaOnly && hint!=="Media" && new URL(item.url).origin===current.origin;
+    if(old && item.browserSave) old.browserSave=true;
     if (!old || old.type==="Other") found.set(item.url,item);
   }
   for (const el of document.querySelectorAll("video,audio,video source,audio source")) {
@@ -65,6 +79,6 @@ function inspectPage(mode) {
   for (const item of performance.getEntriesByType("resource")) collect(item.name, null, true);
   for (const el of document.querySelectorAll("a[href]")) collect(el.href,el.hasAttribute("download")?"Files":null);
   const items = [...found.values()].sort((a,b) => Number(a.type==="Other")-Number(b.type==="Other"));
-  return {items:items.slice(0,500),total:items.length,enabled:!!globalThis.udmListener};
+  return {page:location.href,items:items.slice(0,500),total:items.length,enabled:!!globalThis.udmListener};
 }
 if (typeof module !== "undefined") module.exports = inspectPage;
