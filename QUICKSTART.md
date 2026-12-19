@@ -1,4 +1,4 @@
-# Universal Download Manager 0.5.0
+# Universal Download Manager 0.6.0
 
 Apple Silicon Mac • macOS 14 or newer • Public beta
 
@@ -55,8 +55,16 @@ Drag public download links into UDM or use Shift-Command-V to open the clipboard
 
 The Mac app receives public links through a custom URL scheme. The app asks you to review them first. Paste signed or private links directly into UDM. Websites that require browser cookies, POST requests, streaming players or DRM should stay in the browser.
 
-Optional tab capture handles ordinary clicks on links marked for download and on recognized archives, installers and model files. It starts off, ends on navigation and skips modified clicks. It cannot take over every browser download. Update both the extension and app to 0.5.0 for batches. Reload the unpacked extension after replacing its files.
+Optional tab capture handles ordinary clicks on links marked for download and on recognized archives, installers and model files. It starts off, ends on navigation and skips modified clicks. It cannot take over every browser download. Update both the extension and app to 0.6.0 for batches. Reload the unpacked extension after replacing its files.
 
 ## Local data
 
 macOS stores the queue in ~/Library/Application Support/Universal Download Manager. This folder contains the SQLite database and a local key for encrypted source links. Anyone with access to both can recover links. Protect the whole folder. Settings offers an optional move to Keychain. Keep the file key if you need to roll back to 0.1.0. Back up the profile with UDM closed before upgrading. Download names, hosts, paths and hashes are visible in the database. Incomplete files live in the destination folder as hidden .udm-*.part files.
+
+## Signed-in downloads
+
+Select one link from the current page that shares the page's scheme, host and port. Choose **Save in browser** to use that site's signed-in session. Check the browser's download list for progress and any prompts. This action uses a regular browser download, so UDM queue controls and checksum verification do not apply. It does not read your cookies or send the link to the desktop app. Form submissions, DRM and stream manifests are excluded.
+
+## Windows and Linux
+
+Install the Windows Setup or Debian package. Open UDM and choose **Connect browser** after the queue loads. Load the Chromium or temporary Firefox extension as above. Keep the desktop open and reconnect each session. For one file, approve the host and use Save link as. For multiple files, choose a folder and review the names before selecting Download. The portable archives support Copy links followed by Review clipboard.
