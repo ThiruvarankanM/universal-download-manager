@@ -62,9 +62,13 @@ impl Run {
         quarantine(j)?;
         self.check()?;
         self.update(|x| x.status("finalizing", "Saving file"))?;
+        j.check_folder()?;
+        checkpoint("before-link");
         std::fs::hard_link(j.part(), &j.path)
             .context("Cannot publish. Check name and filesystem support for hard links.")?;
+        checkpoint("after-link");
         std::fs::remove_file(j.part())?;
+        checkpoint("after-unlink");
         Ok(())
     }
 }
@@ -180,6 +184,7 @@ impl Run {
 impl Run {
     pub fn execute(&self) -> Result<()> {
         let mut j = self.job.lock().unwrap().clone();
+        j.check_folder()?;
         if self.reconcile(&j)? {
             return Ok(());
         }

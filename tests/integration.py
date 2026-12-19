@@ -159,6 +159,21 @@ with tempfile.TemporaryDirectory() as directory:
     assert set(requests).intersection(saved)=={(0,len(data)),broken}, requests
     assert part.exists()
     print("PASS trusted link replacement and selective repair",flush=True)
+    with (root/'fresh.bin').open('r+b') as f:
+        f.seek(5*len(data))
+        f.write(b"broken")
+    requests.clear()
+    send(op='repair',id=finished['id'],path=str(root/'repaired.bin'))
+    copy=until(lambda s:len(s["jobs"])==3 and s["jobs"][2]["state"] in ["failed","complete"])["jobs"][2]
+    assert copy["state"]=="complete" and copy["digest"]==digest,copy
+    assert sorted(requests)==[(0,len(data)),(5*len(data),6*len(data))],requests
+    assert hashlib.sha256((root/'repaired.bin').read_bytes()).hexdigest()==digest
+    with (root/'fresh.bin').open('rb') as f:
+        f.seek(5*len(data))
+        assert f.read(6)==b"broken"
+    send(op='remove',id=copy['id'])
+    until(lambda s:len(s["jobs"])==2)
+    print("PASS verified file repair with only two requests")
     send(op='remove',id=finished['id'])
     until(lambda s:len(s['jobs'])==1)
     send(op='remove',id=jid)
@@ -176,6 +191,25 @@ with tempfile.TemporaryDirectory() as directory:
     until(lambda s:not s['jobs'])
     assert (root/'network').is_file()
     print("PASS metered network hold and history cleanup")
+    if sys.platform!='win32':
+        folder=root/'destination'
+        folder.mkdir()
+        send(op='network',hold=True)
+        until(lambda s:not s['allowed'])
+        send(op='add',url=base+'/small',path=str(folder/'test.bin'))
+        item=until(lambda s:s['jobs'])['jobs'][0]
+        folder.rename(root/'original')
+        folder.mkdir()
+        send(op='network',hold=False)
+        failed=until(lambda s:s['jobs'][0]['state']=='failed')['jobs'][0]
+        assert 'folder changed' in failed['note'] and not list(folder.iterdir())
+        folder.rmdir()
+        (root/'original').rename(folder)
+        send(op='resume',id=item['id'])
+        until(lambda s:s['jobs'][0]['state']=='complete')
+        send(op='remove',id=item['id'])
+        until(lambda s:not s['jobs'])
+        print("PASS switched destination refusal and recovery")
     send(op='add',url=base+'/throttle',path=str(root/'later'))
     job=until(lambda s:s['jobs'][0]['state']=='waiting')['jobs'][0]
     assert job['retry_at']>=int(time.time())+55

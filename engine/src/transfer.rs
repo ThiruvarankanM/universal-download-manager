@@ -15,6 +15,13 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
+// The shipping binary never reads this variable or exits at a checkpoint.
+fn checkpoint(_name: &str) {
+    #[cfg(feature = "crash-tests")]
+    if std::env::var("UDM_CRASH_AT").as_deref() == Ok(_name) {
+        std::process::exit(77);
+    }
+}
 pub type Shared = Arc<Mutex<Job>>;
 pub const BLOCK: u64 = 1024 * 1024;
 #[derive(Default)]
@@ -276,8 +283,11 @@ impl Run {
         let mut w = OpenOptions::new().write(true).open(j.part())?;
         w.seek(SeekFrom::Start(a))?;
         let (_, digest) = self.copy(&mut r, &mut w, Some(b - a))?;
+        checkpoint("before-sync");
         w.sync_data()?;
+        checkpoint("after-sync");
         self.store.record(&j.id, a, b, &digest)?;
+        checkpoint("after-commit");
         self.durable.fetch_add(b - a, SeqCst);
         Ok(())
     }

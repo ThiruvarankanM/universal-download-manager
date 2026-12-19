@@ -194,8 +194,18 @@ struct Inspector: View {
             j.expected.isEmpty
               ? "Calculated locally. No expected digest supplied."
               : j.expected == j.digest
-                ? "Matches the expected digest." : "Does not match the expected digest."
+                ? "Matched at download time." : "Does not match the expected digest."
           ).font(.caption).foregroundStyle(.secondary)
+        }
+        if j.complete && !j.digest.isEmpty {
+          Button(m.checking.contains(j.id) ? "Checking…" : "Check file now") { m.verify(j) }
+            .disabled(m.checking.contains(j.id))
+          if let result = m.results[j.id] {
+            Text(result).font(.callout).foregroundStyle(result.hasPrefix("Matches") ? Color.green : Color.orange)
+          }
+          if !j.expected.isEmpty {
+            Button("Repair to a new copy…") { m.repair(j) }
+          }
         }
         if j.canResume {
           Button("Replace link…") { m.replace(j) }

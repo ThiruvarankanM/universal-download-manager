@@ -9,6 +9,8 @@ enum Panel: String, Identifiable {
 final class Manager: ObservableObject {
   static let shared = Manager()
   let media=MediaSession()
+  @Published var checking = Set<String>()
+  @Published var results = [String:String]()
   @Published var jobs = [Download]()
   @Published var policy = Policy()
   @Published var allowed = true

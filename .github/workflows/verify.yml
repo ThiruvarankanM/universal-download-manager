@@ -39,6 +39,13 @@ jobs:
           if [[ "$RUNNER_OS" == Windows ]]; then exe="$exe.exe"; fi
           "$exe" --help
           python tests/integration.py "$exe"
+      - name: Crash and publication recovery
+        shell: bash
+        run: |
+          cargo build --locked --features crash-tests
+          exe=target/debug/udm
+          if [[ "$RUNNER_OS" == Windows ]]; then exe="$exe.exe"; fi
+          python tests/crash.py "$exe"
       - if: runner.os == 'macOS'
         run: scripts/build-mac.sh
       - name: Check public model paths and build the disk image

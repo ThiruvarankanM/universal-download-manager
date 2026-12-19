@@ -10,6 +10,8 @@ pub struct Job {
     pub id: String,
     pub host: String,
     pub path: PathBuf,
+    #[serde(default)]
+    pub folder_id: Option<(u64, u64)>,
     pub state: String,
     pub note: String,
     pub total: Option<u64>,
@@ -46,6 +48,32 @@ pub fn parse(url: &str) -> Result<Url> {
     Ok(u)
 }
 impl Job {
+    fn identify(path: &Path) -> Result<Option<(u64, u64)>> {
+        let folder = path
+            .parent()
+            .ok_or_else(|| anyhow::anyhow!("Missing destination"))?;
+        let meta = folder
+            .metadata()
+            .map_err(|_| anyhow::anyhow!("Reconnect the destination and check folder access."))?;
+        ensure!(meta.is_dir(), "Destination folder unavailable");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            Ok(Some((meta.dev(), meta.ino())))
+        }
+        #[cfg(not(unix))]
+        {
+            Ok(None)
+        }
+    }
+    pub fn check_folder(&self) -> Result<()> {
+        let current = Self::identify(&self.path)?;
+        ensure!(
+            self.folder_id.is_none() || self.folder_id == current,
+            "Destination folder changed. Restore the original folder or download a new copy."
+        );
+        Ok(())
+    }
     pub fn new(link: &str, path: &Path, hash: &str) -> Result<Self> {
         let url = parse(link)?;
         let expected = hash.trim().to_lowercase();
@@ -69,6 +97,7 @@ impl Job {
             id: uuid::Uuid::new_v4().to_string(),
             host: url.host_str().unwrap().to_string(),
             path: path.into(),
+            folder_id: Self::identify(path)?,
             state: "queued".into(),
             note: String::new(),
             total: None,

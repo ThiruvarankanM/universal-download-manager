@@ -181,7 +181,10 @@ impl Worker {
                 };
                 j.saved = j.done;
                 j.status("complete", label);
-                self.run.store.clear(&j.id)?;
+                // Keep a block manifest only for files verified against a supplied digest.
+                if j.expected.is_empty() {
+                    self.run.store.clear(&j.id)?;
+                }
             }
             Err(_) if self.manual.is_some() => j.status(
                 if self.manual == Some(true) {
@@ -244,6 +247,31 @@ impl Queue {
             "quit" => {
                 self.quitting = true;
                 return Ok(());
+            }
+            "repair" => {
+                let id = v["id"].as_str().unwrap_or("");
+                let old = self
+                    .jobs
+                    .iter()
+                    .find(|x| x.lock().unwrap().id == id)
+                    .ok_or_else(|| anyhow::anyhow!("Original download missing"))?
+                    .lock()
+                    .unwrap()
+                    .clone();
+                ensure!(
+                    old.state == "complete"
+                        && !old.expected.is_empty()
+                        && old.expected == old.digest,
+                    "Repair requires an originally verified download"
+                );
+                old.check_folder()?;
+                let mut new = Job::new(
+                    &old.url,
+                    Path::new(v["path"].as_str().unwrap_or("")),
+                    &old.expected,
+                )?;
+                new.seed = Some((old.id, old.path, old.done));
+                return self.add(new);
             }
             "replace" => {
                 let id = v["id"].as_str().unwrap_or("");
@@ -346,6 +374,7 @@ impl Queue {
             }
             "remove" => {
                 if j.state != "complete" && j.part().exists() {
+                    j.check_folder()?;
                     std::fs::remove_file(j.part())?;
                 }
                 self.store.remove(&j.id)?;
