@@ -245,6 +245,37 @@ impl Queue {
                 self.quitting = true;
                 return Ok(());
             }
+            "replace" => {
+                let id = v["id"].as_str().unwrap_or("");
+                let old = self
+                    .jobs
+                    .iter()
+                    .find(|x| x.lock().unwrap().id == id)
+                    .ok_or_else(|| anyhow::anyhow!("No source job"))?
+                    .lock()
+                    .unwrap()
+                    .clone();
+                ensure!(
+                    matches!(old.state.as_str(), "failed" | "paused"),
+                    "Pause the original transfer first"
+                );
+                let hash = v["hash"].as_str().unwrap_or("");
+                ensure!(
+                    old.expected.is_empty() || old.expected.eq_ignore_ascii_case(hash),
+                    "Expected digest differs from original"
+                );
+                let mut new = Job::new(
+                    v["url"].as_str().unwrap_or(""),
+                    Path::new(v["path"].as_str().unwrap_or("")),
+                    hash,
+                )?;
+                if let Some(n) = old.total.filter(|_| {
+                    !new.expected.is_empty() && !old.tag.is_empty() && old.digest.is_empty()
+                }) {
+                    new.seed = Some((old.id.clone(), old.part(), n));
+                }
+                return self.add(new);
+            }
             "add" => {
                 return self.add(Job::new(
                     v["url"].as_str().unwrap_or(""),

@@ -16,6 +16,7 @@ final class Manager: ObservableObject {
   @Published var search = ""
   @Published var scope = Scope.all
   @Published var error = ""
+  @Published var replacement:Download?
   @Published var input = ""
   @Published var history = Array(repeating: 0, count: 50)
   @Published var ready = false
@@ -159,7 +160,13 @@ extension Manager {
   }
 }
 extension Manager {
+  func replace(_ job:Download){
+    guard panel == nil else{return}
+    replacement=job;input="";panel = .add
+  }
   func add(_ value: String = "") {
+    if replacement != nil && panel == .add{return}
+    replacement=nil
     if panel == .add && !input.isEmpty && !value.isEmpty {
       input += "\n" + value
     } else {

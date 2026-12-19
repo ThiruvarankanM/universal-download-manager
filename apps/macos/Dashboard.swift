@@ -135,7 +135,7 @@ struct Actions: View {
         NSPasteboard.general.setString(j.digest, forType: .string)
       }
     }
-    if j.canResume { Button("Replace link in new download…") { m.add() } }
+    if j.canResume { Button("Replace link…") { m.replace(j) } }
     Divider()
     Button(j.complete ? "Remove from history" : "Discard download…", role: .destructive) {
       m.removal = j
@@ -167,6 +167,11 @@ struct Inspector: View {
         Divider()
         Text(j.name).font(.title3.bold()).textSelection(.enabled)
         field("Source", j.host)
+        if !j.protocol.isEmpty{field("Transport",j.protocol)}
+        if !j.complete {
+            field("Checkpointed",bytes(j.saved))
+            if j.active>0{field("Active range requests",String(j.active))}
+        }
         field("Location", j.file.deletingLastPathComponent().path)
         field("Status", j.note.isEmpty ? j.label : j.note)
         if !j.complete {
@@ -193,7 +198,7 @@ struct Inspector: View {
           ).font(.caption).foregroundStyle(.secondary)
         }
         if j.canResume {
-          Button("New link…") { m.add() }
+          Button("Replace link…") { m.replace(j) }
           Text("Saves a separate copy and preserves the partial file.").font(.caption)
             .foregroundStyle(.secondary)
         }

@@ -13,7 +13,7 @@ struct AddPanel: View {
   @LocalState var name = ""
   var urls: [String] { m.input.split(whereSeparator: { $0.isWhitespace }).map(String.init) }
   var valid: Bool {
-    !urls.isEmpty && urls.count <= 100 && Set(urls).count == urls.count
+    !urls.isEmpty && (m.replacement==nil || urls.count==1) && urls.count <= 100 && Set(urls).count == urls.count
       && urls.allSatisfy {
         guard let u = URL(string: $0), ["http", "https"].contains(u.scheme?.lowercased() ?? ""),
           u.host != nil, u.user == nil, u.password == nil
@@ -47,7 +47,7 @@ extension AddPanel {
     let paths = files
     for (i, link) in urls.enumerated() {
       m.send([
-        "op": "add", "url": link, "path": paths[i].path, "hash": paths.count == 1 ? hash : "",
+        "op": m.replacement==nil ? "add":"replace","id":m.replacement?.id ?? "", "url": link, "path": paths[i].path, "hash": paths.count == 1 ? hash : "",
       ])
     }
     m.scope = .all
@@ -68,9 +68,13 @@ extension AddPanel {
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack {
-        Text("Add downloads").font(.title2.bold())
+        Text(m.replacement==nil ? "Add downloads":"Replace link").font(.title2.bold())
         Spacer()
         Button("Paste") { m.input = NSPasteboard.general.string(forType: .string) ?? "" }
+      }
+      if let old=m.replacement{
+        Text("Original kept · "+bytes(old.saved)+" saved. With a trusted SHA-256 and a compatible server, UDM can reuse intact ranges. Otherwise it starts separately.").font(.callout)
+          .onAppear{hash=old.expected;name=old.name}
       }
       Text("HTTP or HTTPS links · One per line").foregroundStyle(.secondary)
       TextEditor(text: $m.input).font(.system(.body, design: .monospaced)).frame(height: 85)

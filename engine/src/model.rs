@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct Job {
+    #[serde(default)]
+    pub seed: Option<(String, PathBuf, u64)>,
     pub id: String,
     pub host: String,
     pub path: PathBuf,
@@ -63,6 +65,7 @@ impl Job {
             "Destination already exists"
         );
         Ok(Self {
+            seed: None,
             id: uuid::Uuid::new_v4().to_string(),
             host: url.host_str().unwrap().to_string(),
             path: path.into(),

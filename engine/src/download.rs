@@ -106,6 +106,35 @@ impl Run {
     }
 }
 impl Run {
+    fn seed(&self, j: &Job, n: u64) -> Result<()> {
+        let Some((source, path, old_size)) = &j.seed else {
+            return Ok(());
+        };
+        if n != *old_size
+            || j.expected.is_empty()
+            || !path.symlink_metadata().is_ok_and(|m| m.is_file())
+        {
+            return Ok(());
+        }
+        let mut from = File::open(path)?;
+        let mut to = OpenOptions::new().write(true).open(j.part())?;
+        for (a, b, h) in self.store.pieces(source)? {
+            self.check()?;
+            if a == 0 || a >= n || a % BLOCK != 0 || b != end(a, n) {
+                continue;
+            }
+            from.seek(SeekFrom::Start(a))?;
+            let mut data = vec![0; (b - a) as usize];
+            if from.read_exact(&mut data).is_err() || Sha256::digest(&data).as_slice() != h {
+                continue;
+            }
+            to.seek(SeekFrom::Start(a))?;
+            to.write_all(&data)?;
+            to.sync_data()?;
+            self.store.record(&j.id, a, b, &h)?;
+        }
+        Ok(())
+    }
     fn fresh(&self, j: &mut Job) -> Result<u64> {
         let permit = self.permit()?;
         if self.streams == 1 || j.host == "github.com" {
@@ -141,6 +170,7 @@ impl Run {
         })?;
         self.piece(j, r, 0, first)?;
         drop(permit);
+        self.seed(j, n)?;
         self.parallel(j, n)?;
         Ok(n)
     }

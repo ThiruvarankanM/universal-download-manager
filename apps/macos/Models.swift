@@ -13,7 +13,8 @@ struct Snapshot: Decodable {
 struct Download: Decodable, Identifiable {
   let id, host, path, state, note, expected, digest, tag: String
   let total: Int?
-  let done, speed, queued, cap, retry_at: Int
+  let done, speed, queued, cap, retry_at, saved, active: Int
+  let `protocol`:String
   var file: URL { URL(fileURLWithPath: path) }
   var name: String { file.lastPathComponent }
   var busy: Bool { ["downloading", "pausing", "verifying", "finalizing"].contains(state) }
