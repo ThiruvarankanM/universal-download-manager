@@ -13,6 +13,12 @@ pub struct Job {
     pub total: Option<u64>,
     pub done: u64,
     pub speed: u64,
+    #[serde(default)]
+    pub saved: u64,
+    #[serde(default)]
+    pub active: usize,
+    #[serde(default)]
+    pub protocol: String,
     pub expected: String,
     pub digest: String,
     pub tag: String,
@@ -65,6 +71,9 @@ impl Job {
             total: None,
             done: 0,
             speed: 0,
+            saved: 0,
+            active: 0,
+            protocol: String::new(),
             expected,
             digest: String::new(),
             tag: String::new(),

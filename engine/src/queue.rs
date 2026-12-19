@@ -98,7 +98,17 @@ impl Queue {
             self.store.save(&j, i)?;
             j.cap
         };
+        let host = job.lock().unwrap().host.clone();
+        let origin = self
+            .workers
+            .iter()
+            .find(|w| w.run.job.lock().unwrap().host == host)
+            .map(|w| w.run.origin.clone())
+            .unwrap_or_default();
         let run = Arc::new(Run {
+            origin,
+            active: Default::default(),
+            durable: AtomicU64::new(0),
             job,
             store: self.store.clone(),
             stop: AtomicBool::new(false),
@@ -136,6 +146,8 @@ impl Worker {
     }
     fn sample(&mut self) {
         let mut j = self.run.job.lock().unwrap();
+        j.saved = self.run.durable.load(SeqCst);
+        j.active = self.run.active.load(SeqCst);
         if j.state == "downloading" {
             let now = self.run.bytes.load(SeqCst);
             let elapsed = self.time.elapsed().as_secs_f64();
@@ -155,6 +167,10 @@ impl Worker {
             .join()
             .unwrap_or_else(|_| Err(anyhow::anyhow!("Transfer stopped unexpectedly")));
         let mut j = self.run.job.lock().unwrap();
+        j.active = 0;
+        if result.is_err() {
+            j.done = j.saved;
+        }
         let retry = self.run.retry.load(SeqCst);
         match result {
             Ok(()) => {
@@ -163,6 +179,7 @@ impl Worker {
                 } else {
                     "Verified"
                 };
+                j.saved = j.done;
                 j.status("complete", label);
                 self.run.store.clear(&j.id)?;
             }

@@ -107,6 +107,7 @@ impl Run {
 }
 impl Run {
     fn fresh(&self, j: &mut Job) -> Result<u64> {
+        let permit = self.permit()?;
         if self.streams == 1 || j.host == "github.com" {
             return self.single(j, self.request(j, None)?);
         }
@@ -139,6 +140,7 @@ impl Run {
             x.note = "Resumable".into()
         })?;
         self.piece(j, r, 0, first)?;
+        drop(permit);
         self.parallel(j, n)?;
         Ok(n)
     }

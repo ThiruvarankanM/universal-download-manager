@@ -17,7 +17,18 @@ use std::{
 };
 pub type Shared = Arc<Mutex<Job>>;
 pub const BLOCK: u64 = 1024 * 1024;
+#[derive(Default)]
+pub struct Origin(std::sync::atomic::AtomicUsize);
+struct Permit<'a>(&'a Origin);
+impl Drop for Permit<'_> {
+    fn drop(&mut self) {
+        self.0 .0.fetch_sub(1, SeqCst);
+    }
+}
 pub struct Run {
+    pub origin: Arc<Origin>,
+    pub active: std::sync::atomic::AtomicUsize,
+    pub durable: AtomicU64,
     pub stop: AtomicBool,
     pub bytes: AtomicU64,
     pub job: Shared,
@@ -30,6 +41,20 @@ pub struct Run {
     pub seq: usize,
 }
 impl Run {
+    fn permit(&self) -> Result<Permit<'_>> {
+        loop {
+            self.check()?;
+            if self
+                .origin
+                .0
+                .try_update(SeqCst, SeqCst, |n| (n < 8).then_some(n + 1))
+                .is_ok()
+            {
+                return Ok(Permit(&self.origin));
+            }
+            thread::sleep(Duration::from_millis(25));
+        }
+    }
     fn check(&self) -> Result<()> {
         ensure!(!self.stop.load(SeqCst), "Paused");
         Ok(())
@@ -148,6 +173,7 @@ impl Run {
         match r.status().as_u16() {
             200 | 206 => {
                 inspect(&r, j)?;
+                self.job.lock().unwrap().protocol = format!("{:?}", r.version());
                 Ok(r)
             }
             401 | 403 => bail!("Access expired or denied. Replace the link."),
@@ -225,6 +251,7 @@ impl Run {
             }
         }
         self.bytes.store(done, SeqCst);
+        self.durable.store(done, SeqCst);
         ensure!(n <= 16 * 1024_u64.pow(4), "File exceeds 16 TiB");
         Ok((0..n)
             .step_by(BLOCK as usize)
@@ -249,7 +276,9 @@ impl Run {
         w.seek(SeekFrom::Start(a))?;
         let (_, digest) = self.copy(&mut r, &mut w, Some(b - a))?;
         w.sync_data()?;
-        self.store.record(&j.id, a, b, &digest)
+        self.store.record(&j.id, a, b, &digest)?;
+        self.durable.fetch_add(b - a, SeqCst);
+        Ok(())
     }
 }
 impl Run {
@@ -277,10 +306,14 @@ impl Run {
                             break;
                         };
                         let b = end(a, n);
-                        if let Err(e) = self
+                        let Ok(permit) = self.permit() else { break };
+                        self.active.fetch_add(1, SeqCst);
+                        let result = self
                             .request(j, Some((a, b)))
-                            .and_then(|r| self.piece(j, r, a, b))
-                        {
+                            .and_then(|r| self.piece(j, r, a, b));
+                        self.active.fetch_sub(1, SeqCst);
+                        drop(permit);
+                        if let Err(e) = result {
                             let mut err = errors.lock().unwrap();
                             if err.is_none() {
                                 *err = Some(e);
