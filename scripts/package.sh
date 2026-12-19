@@ -5,7 +5,8 @@ stage="$(mktemp -d "$PWD/.build/volume.XXXXXX")"
 ditto "dist/Universal Download Manager.app" "$stage/Universal Download Manager.app"
 ln -s /Applications "$stage/Applications"
 cp QUICKSTART.md "$stage/Read me.txt"
-ditto browser "$stage/Browser"
+python3 scripts/browser.py
+ditto dist/Browser "$stage/Browser"
 hdiutil create -quiet -ov -format UDZO -volname "Universal Download Manager" -srcfolder "$stage" dist/UDM-macOS-arm64.dmg
 hdiutil verify dist/UDM-macOS-arm64.dmg
 cd dist

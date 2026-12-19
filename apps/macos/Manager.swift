@@ -180,13 +180,22 @@ extension Manager {
     let text = NSPasteboard.general.string(forType: .string) ?? ""
     add(text)
   }
+  private static var seen=[UUID]()
   func handle(_ link: URL) {
-    guard link.scheme == "udm", link.host == "add",
+    guard link.scheme == "udm", ["add","media"].contains(link.host ?? ""),
       let value = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?.first(
         where: { $0.name == "url" })?.value, let url = URL(string: value),
       ["http", "https"].contains(url.scheme?.lowercased() ?? "")
     else { return }
-    add(value)
+    guard value.utf8.count<=8192,!value.contains(where:{$0.isWhitespace}),url.host != nil,url.user==nil,url.password==nil else{return}
+    if let id=URLComponents(url:link,resolvingAgainstBaseURL:false)?.queryItems?.first(where:{$0.name=="request"})?.value.flatMap(UUID.init(uuidString:)){
+      if Self.seen.contains(id){return}
+      Self.seen=Array((Self.seen+[id]).suffix(128))
+    }
+    if link.host=="media"{
+      guard !media.running else{error="A media export is already running.";return}
+      media.request.link=value;panel = .media
+    }else{add(value)}
     NSApp.activate(ignoringOtherApps: true)
   }
   func reveal(_ job: Download) { NSWorkspace.shared.activateFileViewerSelecting([job.file]) }

@@ -1,8 +1,20 @@
 {
- "manifest_version":3,
- "name":"Send to Universal Download Manager",
- "description":"Review a selected direct link in the UDM Mac app.",
- "version":"0.1.0",
- "permissions":["contextMenus"],
- "background":{"service_worker":"worker.js"}
+  "manifest_version": 3,
+  "name": "Send to Universal Download Manager",
+  "description": "Review a selected direct link in the UDM Mac app.",
+  "version": "0.2.0",
+  "permissions": [
+    "contextMenus",
+    "activeTab",
+    "scripting",
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "Collect file and media links for UDM",
+    "default_popup": "popup.html"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAovuQCNeU6FoQTjtNJWEJE9sLx/FKMooRUDSlr+C2mNVrLZZFDzV3mjpKLcbLm5OmQDeXytyyBQK/YzFOddxMg6960cezXmD0hG1nEjclBs/ipfsWUoVIHKykibRz0Zct2PCeQzHL4+NXutqEXvgbR1W9WUR3W7Jf4T5wArjHyuCEYKrYkNZneX23rq8E+q27CLQpK/kBt+zqRRejR80G+488196iFZ7ACfPGBlSmzVMtgDR8uVZ9Wsms7D0Nqq7VGREK/yF0Ygaj6Z6O3BVYr64/Gt2zd5kqQAZiFHJXVl/lwTlas+KceXsSETWwwsfIywgCzUjQUWn4OS4IkymfEQIDAQAB"
 }

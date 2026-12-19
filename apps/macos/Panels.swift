@@ -149,6 +149,7 @@ extension AddPanel {
 struct Preferences: View {
   @ObservedObject var m: Manager
   @LocalState var p: Policy
+  @LocalState var connector=""
   @LocalState var confirmingKey=false
   @Environment(\.dismiss) var dismiss
   @AppStorage("avoidMetered") var avoidMetered = false
@@ -157,6 +158,13 @@ struct Preferences: View {
     VStack(alignment: .leading) {
       Text("Transfer settings").font(.title2.bold())
       Form {
+        Section("Browser connector"){
+          HStack{
+            Button("Enable"){do{try BrowserSetup.install(true);connector="Connector enabled. Load the extension in your browser."}catch{connector=error.localizedDescription}}
+            Button("Remove"){do{try BrowserSetup.install(false);connector="Connector removed for this installation."}catch{connector=error.localizedDescription}}
+          }
+          Text(connector.isEmpty ? "Optional native link review for Chrome, Chromium, Brave, Edge and Firefox." : connector).font(.caption)
+        }
         Section("Privacy"){
           if m.keychain{Label("Source key stored in Keychain", systemImage:"lock.fill")}
           else{Button("Move source key to Keychain…"){confirmingKey=true}
