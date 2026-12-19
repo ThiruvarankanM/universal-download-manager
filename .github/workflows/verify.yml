@@ -53,6 +53,8 @@ jobs:
         run: |
           swiftc -parse-as-library apps/macos/ModelSnapshot.swift tests/Providers.swift -o .build/providers
           .build/providers
+          swiftc -parse-as-library apps/macos/ReleaseFeed.swift tests/Feed.swift -o .build/feed
+          .build/feed
           bash scripts/package.sh
           cd dist
           shasum -a 256 -c UDM-macOS-arm64.dmg.sha256

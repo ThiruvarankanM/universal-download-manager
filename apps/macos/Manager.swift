@@ -9,6 +9,8 @@ enum Panel: String, Identifiable {
 final class Manager: ObservableObject {
   static let shared = Manager()
   let media=MediaSession()
+  @Published var checkingUpdates = false
+  @Published var availableRelease: ReleaseFeed?
   @Published var checking = Set<String>()
   @Published var results = [String:String]()
   @Published var jobs = [Download]()
@@ -58,6 +60,12 @@ final class Manager: ObservableObject {
 }
 extension Manager {
   func start() {
+    #if !SMOKE
+      let defaults = UserDefaults.standard
+      if defaults.bool(forKey:"releaseChecks") && Date().timeIntervalSince1970 - defaults.double(forKey:"lastReleaseCheck") > 86400 {
+        checkUpdates(manual:false)
+      }
+    #endif
     let output = Pipe()
     process.standardOutput = output
     process.standardInput = commands

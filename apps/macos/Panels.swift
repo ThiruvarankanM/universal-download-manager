@@ -153,6 +153,7 @@ struct Preferences: View {
   @LocalState var confirmingKey=false
   @Environment(\.dismiss) var dismiss
   @AppStorage("avoidMetered") var avoidMetered = false
+  @AppStorage("releaseChecks") var releaseChecks = false
   @AppStorage("notify") var notify = false
   var body: some View {
     VStack(alignment: .leading) {
@@ -166,6 +167,7 @@ struct Preferences: View {
           Text(connector.isEmpty ? "Optional native link review for Chrome, Chromium, Brave, Edge and Firefox." : connector).font(.caption)
         }
         Section("Privacy"){
+          Toggle("Check GitHub for updates on launch, including betas",isOn:$releaseChecks)
           if m.keychain{Label("Source key stored in Keychain", systemImage:"lock.fill")}
           else{Button("Move source key to Keychain…"){confirmingKey=true}
             .alert("Move the local key to this Mac’s Keychain?",isPresented:$confirmingKey){

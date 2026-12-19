@@ -99,6 +99,12 @@ struct Interactions: ViewModifier {
         case .settings: Preferences(m: m, p: m.policy)
         }
       }
+      .alert("Update available", isPresented: Binding(get:{m.availableRelease != nil},set:{if !$0 {m.availableRelease=nil}}), presenting:m.availableRelease) { offer in
+        Button("Download…"){m.downloadUpdate(offer)}.disabled(!m.ready)
+        Button("Later",role:.cancel){}
+      } message: { offer in
+        Text("UDM \(offer.version) is available. The release digest has a valid project signature. Apple notarization is separate.")
+      }
       .alert(
         "Download Manager",
         isPresented: Binding(get: { !m.error.isEmpty }, set: { if !$0 { m.error = "" } })
@@ -150,6 +156,9 @@ final class Delegate: NSObject, NSApplicationDelegate {
     Window("Universal Download Manager", id: "library") { MainView(m: m) }
       .defaultSize(width: 1040, height: 660)
       .commands {
+        CommandGroup(after: .appInfo) {
+          Button(m.checkingUpdates ? "Checking…" : "Check for Updates…") { m.checkUpdates(manual:true) }.disabled(m.checkingUpdates)
+        }
         CommandGroup(replacing: .appSettings) {
           Button("Transfer Settings…") { m.panel = .settings }.keyboardShortcut(",")
         }
