@@ -206,7 +206,7 @@ impl Run {
     }
 }
 impl Run {
-    fn copy(&self, r: &mut Response, w: &mut File, max: Option<u64>) -> Result<(u64, Vec<u8>)> {
+    fn copy(&self, r: &mut impl Read, w: &mut File, max: Option<u64>) -> Result<(u64, Vec<u8>)> {
         let mut buf = [0; 32768];
         let mut n = 0;
         let mut h = Sha256::new();
@@ -282,11 +282,25 @@ impl Run {
         );
         let mut w = OpenOptions::new().write(true).open(j.part())?;
         w.seek(SeekFrom::Start(a))?;
-        let (_, digest) = self.copy(&mut r, &mut w, Some(b - a))?;
+        let mut records = Vec::new();
+        let mut offset = a;
+        while offset < b {
+            let stop = end(offset, b);
+            let length = stop - offset;
+            let (_, digest) = self.copy(&mut (&mut r).take(length), &mut w, Some(length))?;
+            records.push((offset, stop, digest));
+            offset = stop;
+        }
+        ensure!(
+            r.read(&mut [0u8; 1])
+                .map_err(|_| anyhow::anyhow!("Incomplete response"))?
+                == 0,
+            "Response exceeded expected length"
+        );
         checkpoint("before-sync");
         w.sync_data()?;
         checkpoint("after-sync");
-        self.store.record(&j.id, a, b, &digest)?;
+        self.store.record_batch(&j.id, &records)?;
         checkpoint("after-commit");
         self.durable.fetch_add(b - a, SeqCst);
         Ok(())
@@ -295,7 +309,8 @@ impl Run {
 impl Run {
     fn parallel(&self, j: &Job, n: u64) -> Result<()> {
         let work = self.pending(j, n)?;
-        let next = std::sync::atomic::AtomicUsize::new(0);
+        let next = Mutex::new(0usize);
+        let group = AtomicBool::new(false);
         let errors = Mutex::new(None);
         let window = std::sync::atomic::AtomicUsize::new(1);
         let baseline = self.bytes.load(SeqCst);
@@ -306,17 +321,19 @@ impl Run {
             for index in &indices[..max] {
                 s.spawn(|| {
                     while !self.stop.load(SeqCst) {
-                        if next.load(SeqCst) >= work.len() {
+                        if *next.lock().unwrap() >= work.len() {
                             break;
                         }
                         if *index >= window.load(SeqCst) {
                             thread::sleep(Duration::from_millis(15));
                             continue;
                         }
-                        let Some(&a) = work.get(next.fetch_add(1, SeqCst)) else {
+                        let Some((a, b)) =
+                            claim(&work, &mut next.lock().unwrap(), n, group.load(SeqCst))
+                        else {
                             break;
                         };
-                        let b = end(a, n);
+                        let started = Instant::now();
                         let Ok(permit) = self.permit() else { break };
                         self.active.fetch_add(1, SeqCst);
                         let result = self
@@ -332,6 +349,8 @@ impl Run {
                             self.stop.store(true, SeqCst);
                             break;
                         }
+                        let rate = (b - a) as f64 / started.elapsed().as_secs_f64().max(0.001);
+                        group.store(rate > 40.0 * BLOCK as f64, SeqCst);
                         let mut state = sample.lock().unwrap();
                         let elapsed = state.0.elapsed().as_secs_f64();
                         let current = window.load(SeqCst);
@@ -357,6 +376,42 @@ impl Run {
         }
         ensure!(self.bytes.load(SeqCst) == n, "Incomplete coverage");
         Ok(())
+    }
+}
+// Only join consecutive missing blocks. Never span an already verified interval.
+fn claim(work: &[u64], next: &mut usize, n: u64, fast: bool) -> Option<(u64, u64)> {
+    let start = *work.get(*next)?;
+    *next += 1;
+    let mut stop = end(start, n);
+    while fast
+        && stop.is_multiple_of(BLOCK)
+        && !stop.is_multiple_of(BLOCK * 8)
+        && work.get(*next) == Some(&stop)
+    {
+        *next += 1;
+        stop = end(stop, n);
+    }
+    Some((start, stop))
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn every_sparse_pattern_preserves_exact_coverage() {
+        let n = 11 * BLOCK + 3;
+        for mask in 0..4096 {
+            let missing: Vec<_> = (0..12)
+                .filter(|i| mask & (1 << i) != 0)
+                .map(|i| i * BLOCK)
+                .collect();
+            let mut next = 0;
+            let mut claimed = Vec::new();
+            while let Some((a, b)) = claim(&missing, &mut next, n, true) {
+                assert!(a < b && b <= n && b - a <= 8 * BLOCK);
+                claimed.extend((a..b).step_by(BLOCK as usize));
+            }
+            assert_eq!(claimed, missing);
+        }
     }
 }
 #[path = "download.rs"]

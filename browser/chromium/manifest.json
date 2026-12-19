@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Send to Universal Download Manager",
   "description": "Review a selected direct link in the UDM Mac app.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "permissions": [
     "contextMenus",
     "activeTab",

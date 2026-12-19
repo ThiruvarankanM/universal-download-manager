@@ -211,6 +211,18 @@ impl Store {
         )?;
         Ok(())
     }
+    pub fn record_batch(&self, id: &str, blocks: &[(u64, u64, Vec<u8>)]) -> Result<()> {
+        let mut conn = self.db.lock().unwrap();
+        let tx = conn.transaction()?;
+        {
+            let mut statement = tx.prepare_cached("REPLACE INTO pieces VALUES(?,?,?,?)")?;
+            for (a, b, hash) in blocks {
+                statement.execute(params![id, a, b, hash])?;
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    }
     pub fn clear(&self, id: &str) -> Result<()> {
         self.db
             .lock()
