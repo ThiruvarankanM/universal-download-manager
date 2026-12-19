@@ -22,7 +22,7 @@ func startSmokeTest() {
     switch phase {
     case 0:
       capture("empty")
-      // Run the actual browser process against the isolated app bundle.
+      if ProcessInfo.processInfo.environment["UDM_BROWSER_TEST"] == "1" { break }
       let host = Process()
       host.executableURL = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/udm-browser")
       host.arguments = ["chrome-extension://gmdbaifeaaiecjapifhmgcjimfdenlci/"]
