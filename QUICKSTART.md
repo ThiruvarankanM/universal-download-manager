@@ -1,4 +1,4 @@
-# Universal Download Manager 0.3.0
+# Universal Download Manager 0.4.0
 
 Apple Silicon Mac • macOS 14 or newer • Public beta
 
@@ -25,6 +25,10 @@ For public GitHub projects, paste a repository URL or a release page and choose 
 - A direct link with stable byte ranges and a strong server identifier can resume. Other files may start from zero. For one-use links set requests per file to one before adding the link.
 - A changed source or a checksum mismatch requires attention. Use New link to start a separate copy. When the expected SHA-256 is trusted and the new link supports ranges, UDM can reuse intact blocks and check the assembled file. The original partial stays until you discard it. Removing a completed entry leaves its saved file intact.
 - Downloaded means the transfer finished. Verified means a supplied digest matched. Neither is a malware scan.
+
+## Keyboard controls
+
+Use the Transfers menu to operate on the selected row. Option-Command-P pauses, Option-Command-R resumes, Command-R reveals a completed file and Option-Command-K checks it. Shift-Command-P holds or continues the entire queue. Option-Command-I toggles Details.
 
 ## Check and repair files
 

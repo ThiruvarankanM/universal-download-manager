@@ -34,7 +34,10 @@ class Server(http.server.BaseHTTPRequestHandler):
             self.wfile.write(unit)
 server=http.server.ThreadingHTTPServer(("127.0.0.1",0),Server)
 threading.Thread(target=server.serve_forever,daemon=True).start()
-order=[(mode,n) for _ in range(count) for mode in ("fast","request","origin") for n in (1,2,4)]
+fast_only = "--fast-only" in sys.argv[4:]
+modes = ("fast",) if fast_only else ("fast","request","origin")
+ceilings = (1,4) if fast_only else (1,2,4)
+order=[(mode,n) for _ in range(count) for mode in modes for n in ceilings]
 random.Random(13).shuffle(order)
 for mode,n in order:
     with tempfile.TemporaryDirectory() as folder:
