@@ -5,6 +5,9 @@ data = bytes(range(256)) * 4096
 size = 100 * len(data)
 tag = '"version1"'
 requests = []
+# Bound the first process to 80 MiB even when the test thread is descheduled.
+allow_tail = threading.Event()
+allow_tail.set()
 class Server(http.server.BaseHTTPRequestHandler):
     def log_message(self,*args): pass
     def do_GET(self):
@@ -35,7 +38,10 @@ class Server(http.server.BaseHTTPRequestHandler):
         self.send_header('ETag',tag if self.path!='/weak' else 'W/"weak"')
         self.end_headers()
         requests.append((a,b))
-        if self.path.startswith('/big'):time.sleep(.035)
+        if self.path.startswith('/big'):
+            if a >= 80 * len(data) and not allow_tail.wait(90):
+                return
+            time.sleep(.035)
         try:
             while a<b:
                 chunk=data[:min(b-a,len(data))]
@@ -61,18 +67,27 @@ with tempfile.TemporaryDirectory() as directory:
         if ok:assert file.read_bytes()==(b'' if route=='empty' else data*3+data[:111])
         print('PASS',route,flush=True)
     def interrupt(name):
+        allow_tail.clear()
         p=start('/big?'+name,name)
         db=sqlite3.connect(root/'.udm'/'downloads.sqlite')
-        for _ in range(1000):
+        deadline=time.monotonic()+60
+        while time.monotonic()<deadline:
             if db.execute("select count(*) from pieces join queue using(id) where job like ?",('%'+name+'"%',)).fetchone()[0]>=80: break
             time.sleep(.005)
-        else: raise AssertionError('checkpoint missing')
+        else:
+            p.kill()
+            p.wait()
+            allow_tail.set()
+            raise AssertionError('checkpoint missing')
         p.kill()
         p.wait()
+        allow_tail.set()
         saved=set(db.execute("select start,stop from pieces join queue using(id) where job like ?",('%'+name+'"%',)))
         db.close()
         time.sleep(.1)
         requests.clear()
+        assert len(saved)==80 and not (root/name).exists(), (name,len(saved))
+        print('PASS interrupted',name,len(saved),'MiB committed',flush=True)
         return saved
     saved=interrupt('resume')
     target=hashlib.sha256(data*100).hexdigest()
