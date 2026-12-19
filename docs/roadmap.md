@@ -1,13 +1,13 @@
 # Implementation roadmap
 
-> **0.4.0 public beta** — See the [measured results and limitations](v0.4.0.md), [CI runs](https://github.com/ThiruvarankanM/universal-download-manager/actions/workflows/verify.yml) and [0.1.0 baseline](beta.md). A partially delivered item remains unchecked.
+> **0.5.0 public beta** — See the [measured results and limitations](v0.5.0.md), [CI runs](https://github.com/ThiruvarankanM/universal-download-manager/actions/workflows/verify.yml) and [0.1.0 baseline](beta.md). A partially delivered item remains unchecked.
 
 | Milestone | Delivered so far | Remaining acceptance work |
 | --- | --- | --- |
 | M0 · 01–04 | Pinned Cargo workspace, CLI, CI matrix, SwiftUI app and process interface | Shared Rust library delivered in 0.4.0. Xcode project and strict Swift 6 testing. JSON pipes replaced planned UniFFI bindings |
 | M1 · 05–09 | [Loopback recovery](../tests/integration.py), durable intervals, conditional resume, migration backups | [Crash checkpoints](../tests/crash.py) pass locally. Exhaustive intervals and physical power loss remain open |
 | M2 · 10–13 | Per-host limit, job and queue caps, schedules, metered holds, [five-job test](../tests/budget.py) | [New loopback trials](results/0.4.0-loopback.jsonl) meet the 5% fast-source budget on one Mac. Network comparisons, priority fairness under change, sleep and clock tests |
-| M3 · 14–19 | [Mac UI](../apps/macos), Keychain option, browser review, release and model selection, partial repair | Chromium and temporary Firefox handoffs tested. Live Safari extension tests, removable disks, accessibility and live Keychain tests |
+| M3 · 14–19 | [Mac UI](../apps/macos), Keychain option, browser review, release and model selection, partial repair | Chromium batch and temporary Firefox handoffs tested. Live Safari extension, physical removable disks and VoiceOver testing remain open |
 | M4 · 20–23 | Public beta downloads, signed update metadata, checksums, local upgrade and backup | Licensing review, signed distribution, rollback exercise, consented testers and stable launch |
 | M5 · 24–27 | [Model paths](../tests/Providers.swift), [media fixtures](../tests/media.py), [portable clients](../apps/portable) | User comparisons, piece manifests, provider edge cases, native storage and broader validation of [Windows and Debian installers](../README.md#desktop-installers) |
 

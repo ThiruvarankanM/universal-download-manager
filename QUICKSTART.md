@@ -1,4 +1,4 @@
-# Universal Download Manager 0.4.0
+# Universal Download Manager 0.5.0
 
 Apple Silicon Mac • macOS 14 or newer • Public beta
 
@@ -9,6 +9,10 @@ If this Mac already has Universal Download Manager in your Applications folder, 
 1. Press Command-N and paste a direct HTTP or HTTPS file link. To add a batch, paste up to 100 different links, one per line.
 2. Check the proposed filenames and destination. Use a local APFS folder. Existing files are kept. If you have a trusted SHA-256 for one file, paste it before starting.
 3. Select Download. Click a row to see the location, resume status and checksum. Use the folder icon to show a finished file in Finder.
+
+UDM skips repeated URLs in a batch, including links that differ only by fragment. Different query strings are preserved. Select Sort into folders by file type to preview category folders under your destination. Folders are created when you submit. Category folders cannot be symbolic links.
+
+For one direct URL, Check link sends an optional HEAD request to the original host. It does not follow redirects or forward browser cookies. Skip this for one-use links. Resume estimates depend on server headers and are confirmed during transfer. A server-suggested filename requires a separate click.
 
 For public GitHub projects, paste a repository URL or a release page and choose Find release files. Select one asset. UDM fills in a published SHA-256 when available. Public API limits apply.
 
@@ -45,11 +49,13 @@ Choose Check for Updates from the app menu. Optional startup checks contact GitH
 Drag public download links into UDM or use Shift-Command-V to open the clipboard for review. For optional browser tools, copy the Browser folder off the disk image before ejecting it.
 
 - Safari — A development web extension is embedded. This ad hoc build may be unavailable in Safari settings. The fallback is to open Safari.html and drag its bookmarklet to Favorites.
-- Chrome or Chromium — In the extensions manager enable Developer mode and load the unpacked chromium folder. Right-click a link and choose Send link to UDM. The toolbar also offers page scanning and capture of explicit download links for the current tab.
+- Chrome or Chromium — In the extensions manager enable Developer mode and load the unpacked chromium folder. Right-click a link and choose Send link to UDM. Use the toolbar to search by filename or host and filter by type. Select visible files or individual rows, then Review in UDM. HLS and DASH playlists use Media. The list shows up to 500 candidates. A batch holds up to 100 URLs or 24 KiB of URL text. Copy links is available if the native connector is unavailable.
 - Firefox — For temporary testing, load firefox/manifest.json from about:debugging. Restarting Firefox removes the temporary extension.
 - For direct handoff, open UDM settings, then select Enable under Browser connector. Select Remove before moving or deleting UDM. A handoff opens review and requires your confirmation.
 
 The Mac app receives public links through a custom URL scheme. The app asks you to review them first. Paste signed or private links directly into UDM. Websites that require browser cookies, POST requests, streaming players or DRM should stay in the browser.
+
+Optional tab capture handles ordinary clicks on links marked for download and on recognized archives, installers and model files. It starts off, ends on navigation and skips modified clicks. It cannot take over every browser download. Update both the extension and app to 0.5.0 for batches. Reload the unpacked extension after replacing its files.
 
 ## Local data
 
