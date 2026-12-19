@@ -11,7 +11,29 @@ struct AddPanel: View {
   @LocalState var releaseStatus = ""
   @LocalState var hash = ""
   @LocalState var name = ""
-  var urls: [String] { m.input.split(whereSeparator: { $0.isWhitespace }).map(String.init) }
+  @LocalState var organize=false
+  @LocalState var planningError=""
+  @LocalState var checkStatus=""
+  @LocalState var checking=false
+  @LocalState var suggestion=""
+  var plan: LinkPlan { LinkPlan(m.input) }
+  var urls: [String] { plan.links }
+  func checkLink() {
+    guard urls.count==1, let u=URL(string:urls[0]) else{return}
+    let original=m.input
+    checking=true; suggestion=""; checkStatus="Checking headers…"
+    Task { @MainActor in
+      defer{checking=false}
+      do {
+        let result=try await LinkCheck.inspect(u)
+        guard m.input==original else{return}
+        checkStatus=result.detail
+        if let filename=result.name {suggestion=safeName(filename)}
+      } catch {
+        if m.input==original {checkStatus="Could not check this link. You can still try the download."}
+      }
+    }
+  }
   var valid: Bool {
     !urls.isEmpty && (m.replacement==nil || urls.count==1) && urls.count <= 100 && Set(urls).count == urls.count
       && urls.allSatisfy {
@@ -25,10 +47,13 @@ struct AddPanel: View {
   }
   var files: [URL] {
     var taken = Set(m.jobs.map { $0.path.lowercased() })
-    return urls.prefix(100).map { link in
+    let links=urls
+    return links.prefix(100).map { link in
       let base =
-        urls.count == 1 && !name.isEmpty ? name : (URL(string: link)?.lastPathComponent ?? "")
-      let url = unused(base, in: URL(fileURLWithPath: folder), taken: taken)
+        links.count == 1 && !name.isEmpty ? name : (URL(string: link)?.lastPathComponent ?? "")
+      let parent = URL(fileURLWithPath:folder,isDirectory:true)
+      let target = organize ? parent.appendingPathComponent(LinkPlan.category(base),isDirectory:true) : parent
+      let url = unused(base, in: target, taken: taken)
       taken.insert(url.path.lowercased())
       return url
     }
@@ -45,6 +70,10 @@ extension AddPanel {
   func submit() {
     guard valid else { return }
     let paths = files
+    if organize {
+      do {try LinkPlan.prepare(Set(paths.map{$0.deletingLastPathComponent()}))}
+      catch {planningError="Cannot use a category folder. Check permissions and symbolic links.";return}
+    }
     for (i, link) in urls.enumerated() {
       m.send([
         "op": m.replacement==nil ? "add":"replace","id":m.replacement?.id ?? "", "url": link, "path": paths[i].path, "hash": paths.count == 1 ? hash : "",
@@ -115,13 +144,36 @@ extension AddPanel {
         TextField("File name (optional)", text: $name).textFieldStyle(.roundedBorder)
         TextField("Expected SHA-256 (optional)", text: $hash).textFieldStyle(.roundedBorder)
       }
+      if urls.count == 1 && valid {
+        HStack {
+          Button("Check link") {checkLink()}.disabled(checking)
+            .help("Send a HEAD request without browser cookies. Avoid checking one-use links.")
+          Text(checkStatus.isEmpty ? "Optional header request. Skip for one-use links." : checkStatus)
+            .font(.caption).foregroundStyle(.secondary)
+        }
+        if !suggestion.isEmpty && suggestion != name {
+          Button("Use server name: "+suggestion){name=suggestion}.lineLimit(1)
+        }
+      }
       destination
+      HStack {
+        Toggle("Sort into folders by file type",isOn:$organize)
+        Spacer()
+        if plan.repeats>0 { Text("Duplicates skipped: "+String(plan.repeats)).font(.caption) }
+      }.onChange(of:m.input){_,_ in
+        suggestion="";checkStatus="";planningError=""
+      }
+      if !planningError.isEmpty{Text(planningError).foregroundStyle(.orange)}
       if !urls.isEmpty {
         if valid {
           ScrollView {
             VStack(alignment: .leading, spacing: 4) {
-              ForEach(files, id: \.self) { url in
-                Label(url.lastPathComponent, systemImage: "doc").lineLimit(1)
+              ForEach(Array(zip(files,urls)),id: \.0) { file, link in
+                HStack {
+                  Label((organize ? file.deletingLastPathComponent().lastPathComponent + "/" : "") + file.lastPathComponent, systemImage:"doc").lineLimit(1).truncationMode(.middle)
+                  Spacer()
+                  Text(URL(string:link)?.host ?? "").font(.caption).lineLimit(1).truncationMode(.middle)
+                }
               }
             }.frame(maxWidth: .infinity, alignment: .leading)
           }.frame(height: min(98, CGFloat(urls.count * 22))).foregroundStyle(.secondary)
