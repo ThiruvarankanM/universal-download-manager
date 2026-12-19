@@ -18,6 +18,7 @@ func startSmokeTest() {
   Timer.scheduledTimer(withTimeInterval: 0.8, repeats: true) { timer in
     guard m.error.isEmpty else { fatalError(m.error) }
     guard m.ready else { return }
+    guard NSApp.windows.contains(where: { $0.isVisible && $0.frame.width > 800 }) else { return }
     switch phase {
     case 0:
       capture("empty")
