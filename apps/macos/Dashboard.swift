@@ -73,7 +73,7 @@ struct TransferRow: View {
     HStack(spacing: 12) {
       Image(systemName: job.symbol).font(.system(size: 21, weight: .medium)).foregroundStyle(
         job.tint
-      ).frame(width: 42, height: 46).background(
+      ).accessibilityHidden(true).frame(width: 42, height: 46).background(
         job.tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
       VStack(alignment: .leading, spacing: 6) {
         HStack {
@@ -82,7 +82,14 @@ struct TransferRow: View {
           Text(job.label).font(.caption.weight(.medium)).foregroundStyle(job.tint)
         }
         if !job.complete {
-          ProgressView(value: job.fraction).progressViewStyle(.linear).tint(job.tint)
+          if job.total != nil {
+            ProgressView(value: job.fraction).progressViewStyle(.linear).tint(job.tint)
+              .accessibilityLabel("Transfer progress")
+              .accessibilityValue(job.progress)
+          } else if job.busy {
+            ProgressView().progressViewStyle(.linear).tint(job.tint)
+              .accessibilityLabel("Downloading, file size unknown")
+          }
         }
         HStack {
           Text(job.host).lineLimit(1)
@@ -101,19 +108,19 @@ struct TransferRow: View {
             m.reveal(job)
           } label: {
             Image(systemName: "folder")
-          }.help("Show in Finder")
+          }.accessibilityLabel("Show in Finder").accessibilityHint(job.name).help("Show in Finder")
         } else if job.canPause {
           Button {
             m.action("pause", job)
           } label: {
             Image(systemName: "pause.fill")
-          }.help("Pause")
+          }.accessibilityLabel("Pause").accessibilityHint(job.name).help("Pause")
         } else if job.canResume {
           Button {
             m.action("resume", job)
           } label: {
             Image(systemName: "play.fill")
-          }.help("Resume")
+          }.accessibilityLabel("Resume").accessibilityHint(job.name).help("Resume")
         } else {
           ProgressView().controlSize(.small)
         }
@@ -162,7 +169,7 @@ struct Inspector: View {
             m.inspector = false
           } label: {
             Image(systemName: "xmark")
-          }.buttonStyle(.plain)
+          }.buttonStyle(.plain).accessibilityLabel("Hide details")
         }
         Divider()
         Text(j.name).font(.title3.bold()).textSelection(.enabled)

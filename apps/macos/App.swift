@@ -156,6 +156,31 @@ final class Delegate: NSObject, NSApplicationDelegate {
     Window("Universal Download Manager", id: "library") { MainView(m: m) }
       .defaultSize(width: 1040, height: 660)
       .commands {
+        CommandMenu("Transfers") {
+          Button(m.policy.hold ? "Continue queue" : "Hold queue") { m.toggleHold() }
+            .keyboardShortcut("p", modifiers:[.command,.shift]).disabled(!m.ready || m.panel != nil)
+          Button("Show or hide details") { m.inspector.toggle() }
+            .keyboardShortcut("i", modifiers:[.command,.option])
+          Divider()
+          Button("Pause selected download") { if let job=m.current {m.action("pause",job)} }
+            .keyboardShortcut("p", modifiers:[.command,.option])
+            .disabled(m.current?.canPause != true || m.panel != nil)
+          Button("Resume selected download") { if let job=m.current {m.action("resume",job)} }
+            .keyboardShortcut("r", modifiers:[.command,.option])
+            .disabled(m.current?.canResume != true || m.panel != nil)
+          Button("Show in Finder") { if let job=m.current {m.reveal(job)} }
+            .keyboardShortcut("r").disabled(m.current?.complete != true)
+          Button("Check file now") { if let job=m.current {m.inspector=true; m.verify(job)} }
+            .keyboardShortcut("k", modifiers:[.command,.option]).disabled(m.current?.complete != true)
+          Button("Move to front") { if let job=m.current {m.action("first",job)} }
+            .disabled(m.current?.complete != false || m.panel != nil)
+          Button("Replace link…") { if let job=m.current {m.replace(job)} }
+            .disabled(m.current?.canResume != true || m.panel != nil)
+          Button("Repair to a new copy…") { if let job=m.current {m.repair(job)} }
+            .disabled(m.current?.complete != true || m.current?.expected.isEmpty != false || m.panel != nil)
+          Button(m.current?.complete == true ? "Remove from history…" : "Discard download…") {m.removal=m.current}
+            .disabled(m.current?.busy != false || m.panel != nil)
+        }
         CommandGroup(after: .appInfo) {
           Button(m.checkingUpdates ? "Checking…" : "Check for Updates…") { m.checkUpdates(manual:true) }.disabled(m.checkingUpdates)
         }
