@@ -12,7 +12,8 @@ from urllib.parse import unquote, urlsplit
 
 def executable():
     name="udm.exe" if os.name=="nt" else "udm"
-    return Path(__file__).resolve().with_name(name)
+    base = sys.executable if getattr(sys, "frozen", False) else __file__
+    return Path(base).resolve().with_name(name)
 
 class Desktop:
     def __init__(self,root,profile):
@@ -118,6 +119,29 @@ class Desktop:
         elif not self.closing:
             self.closing=True
             self.send(op="quit")
+
+def self_test():
+    """Exercise the installed Tk runtime and engine without opening a real profile."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        root = tk.Tk()
+        root.withdraw()
+        desktop = Desktop(root, Path(tmp) / "profile")
+        def check():
+            if desktop.policy:
+                desktop.close()
+            else:
+                root.after(100, check)
+        root.after(100, check)
+        root.after(15000, root.destroy)
+        root.mainloop()
+        if desktop.proc.poll() is None:
+            desktop.proc.terminate()
+            desktop.proc.wait(timeout=5)
+        return 0 if desktop.policy and desktop.proc.returncode == 0 else 1
+
+if __name__=="__main__" and sys.argv[1:] == ["--self-test"]:
+    sys.exit(self_test())
 
 if __name__=="__main__":
     root=tk.Tk()

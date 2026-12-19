@@ -85,6 +85,25 @@ jobs:
             cp target/release/udm target/release/UDM/
             tar -C target/release -czf dist/UDM-Linux-x64-preview.tar.gz UDM
           fi
+      - uses: actions/setup-python@v5
+        if: runner.os == 'Windows'
+        with:
+          python-version: '3.12'
+      - name: Build and exercise the Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m pip install pyinstaller==6.16.0
+          ./scripts/windows.ps1
+      - name: Install, launch and remove the Debian package
+        if: runner.os == 'Linux'
+        run: |
+          bash scripts/debian.sh
+          sudo apt-get install -y ./dist/UDM-Linux-x64.deb
+          xvfb-run -a udm-desktop --self-test
+          udm --version
+          sudo apt-get remove -y universal-download-manager
+          test ! -e /usr/bin/udm-desktop
       - name: Save build for release verification
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
