@@ -1504,6 +1504,7 @@ dependencies = [
  "fs2",
  "hex",
  "httpdate",
+ "libc",
  "reqwest",
  "rusqlite",
  "security-framework",

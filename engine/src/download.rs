@@ -50,6 +50,7 @@ impl Run {
             x.total = Some(n);
             x.status("verifying", "Checking SHA-256")
         })?;
+        j.check_folder()?;
         let file = OpenOptions::new().write(true).open(j.part())?;
         file.set_len(n)?;
         file.sync_all()?;
@@ -102,6 +103,7 @@ impl Run {
             x.done = 0;
             x.note = "Single stream".into()
         })?;
+        j.check_folder()?;
         let mut f = OpenOptions::new()
             .write(true)
             .truncate(true)

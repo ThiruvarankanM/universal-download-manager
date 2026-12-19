@@ -48,6 +48,10 @@ jobs:
           python tests/crash.py "$exe"
       - if: runner.os == 'macOS'
         run: scripts/build-mac.sh
+      - name: Check APFS volume swaps and recovery
+        if: runner.os == 'macOS'
+        timeout-minutes: 4
+        run: python3 tests/volume.py
       - name: Check public model paths and build the disk image
         if: runner.os == 'macOS'
         run: |

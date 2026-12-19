@@ -34,7 +34,7 @@ Use the Transfers menu to operate on the selected row. Option-Command-P pauses, 
 
 Select a completed file, open Details and choose Check file now. A match means the file is unchanged since download. If the download had an expected SHA-256, choose Repair to a new copy to restore damaged or missing bytes. Keep the original history entry. A fresh range probe is required and incompatible servers or older history may require downloading the entire file again.
 
-If UDM reports a changed destination, reconnect the original disk and restore the original folder. A different folder at the same path can block resume. Choose a new destination if the folder identity has changed permanently.
+If UDM reports a changed destination, reconnect the original disk and restore the original folder. For new Mac jobs, UDM checks the volume UUID and directory identity before writing. Use a local APFS volume. Jobs created before 0.4.0 lack the volume UUID. Check their destination before resuming. Choose a new destination if the folder identity has changed permanently.
 
 ## Updates
 

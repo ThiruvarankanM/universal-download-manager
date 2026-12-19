@@ -280,6 +280,7 @@ impl Run {
             Some(check_range(header(&r, CONTENT_RANGE), a, b)?) == j.total,
             "Remote length changed"
         );
+        j.check_folder()?;
         let mut w = OpenOptions::new().write(true).open(j.part())?;
         w.seek(SeekFrom::Start(a))?;
         let mut records = Vec::new();

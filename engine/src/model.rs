@@ -12,6 +12,9 @@ pub struct Job {
     pub path: PathBuf,
     #[serde(default)]
     pub folder_id: Option<(u64, u64)>,
+    #[cfg(target_os = "macos")]
+    #[serde(default)]
+    pub volume_uuid: Option<[u8; 16]>,
     pub state: String,
     pub note: String,
     pub total: Option<u64>,
@@ -48,6 +51,49 @@ pub fn parse(url: &str) -> Result<Url> {
     Ok(u)
 }
 impl Job {
+    #[cfg(target_os = "macos")]
+    fn volume(path: &Path) -> Result<[u8; 16]> {
+        use std::os::unix::ffi::OsStrExt;
+        let folder = path
+            .parent()
+            .ok_or_else(|| anyhow::anyhow!("Missing destination"))?;
+        let name = std::ffi::CString::new(folder.as_os_str().as_bytes())?;
+        let mut attrs = libc::attrlist {
+            bitmapcount: libc::ATTR_BIT_MAP_COUNT,
+            reserved: 0,
+            commonattr: 0,
+            volattr: libc::ATTR_VOL_INFO | libc::ATTR_VOL_UUID,
+            dirattr: 0,
+            fileattr: 0,
+            forkattr: 0,
+        };
+        #[repr(C)]
+        struct Volume {
+            length: u32,
+            uuid: [u8; 16],
+        }
+        let mut answer = Volume {
+            length: 0,
+            uuid: [0; 16],
+        };
+        let length = std::mem::size_of::<Volume>();
+        // SAFETY: name is NUL terminated, both C layouts live through the call,
+        // and the buffer holds the length followed by the single requested UUID.
+        let result = unsafe {
+            libc::getattrlist(
+                name.as_ptr(),
+                std::ptr::addr_of_mut!(attrs).cast(),
+                std::ptr::addr_of_mut!(answer).cast(),
+                length,
+                0,
+            )
+        };
+        ensure!(
+            result == 0 && answer.length as usize == length && answer.uuid != [0; 16],
+            "Cannot identify the destination volume. Choose an available APFS folder."
+        );
+        Ok(answer.uuid)
+    }
     fn identify(path: &Path) -> Result<Option<(u64, u64)>> {
         let folder = path
             .parent()
@@ -68,6 +114,18 @@ impl Job {
     }
     pub fn check_folder(&self) -> Result<()> {
         let current = Self::identify(&self.path)?;
+        #[cfg(target_os = "macos")]
+        if let Some(volume) = self.volume_uuid {
+            ensure!(
+                Self::volume(&self.path)? == volume,
+                "Destination volume changed. Reconnect the original disk."
+            );
+            ensure!(
+                self.folder_id.map(|(_, ino)| ino) == current.map(|(_, ino)| ino),
+                "Destination folder changed. Restore the original folder or download a new copy."
+            );
+            return Ok(());
+        }
         ensure!(
             self.folder_id.is_none() || self.folder_id == current,
             "Destination folder changed. Restore the original folder or download a new copy."
@@ -98,6 +156,8 @@ impl Job {
             host: url.host_str().unwrap().to_string(),
             path: path.into(),
             folder_id: Self::identify(path)?,
+            #[cfg(target_os = "macos")]
+            volume_uuid: Some(Self::volume(path)?),
             state: "queued".into(),
             note: String::new(),
             total: None,
