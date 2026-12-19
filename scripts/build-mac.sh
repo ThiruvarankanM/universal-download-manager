@@ -14,5 +14,6 @@ swiftc -O -parse-as-library -swift-version 5 -target arm64-apple-macos14.0 apps/
 swiftc -O -target arm64-apple-macos14.0 browser/Host.swift -o "$app/Contents/MacOS/udm-browser"
 codesign --force --sign - "$app/Contents/MacOS/udm-browser"
 codesign --force --sign - "$app/Contents/MacOS/udm"
+bash scripts/safari.sh
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
