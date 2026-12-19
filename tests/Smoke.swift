@@ -22,12 +22,22 @@ func startSmokeTest() {
     switch phase {
     case 0:
       capture("empty")
-      m.handle(
-        URL(
-          string: "udm://add?url=" + link.addingPercentEncoding(
-            withAllowedCharacters: .alphanumerics)!)!)
+      // Run the actual browser process against the isolated app bundle.
+      let host = Process()
+      host.executableURL = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/udm-browser")
+      host.arguments = ["chrome-extension://gmdbaifeaaiecjapifhmgcjimfdenlci/"]
+      let input = Pipe()
+      host.standardInput = input
+      host.standardOutput = FileHandle.nullDevice
+      let request = UUID().uuidString
+      let message = try! JSONSerialization.data(withJSONObject:["version":1,"url":link,"media":false,"request":request])
+      var length = UInt32(message.count).littleEndian
+      try! host.run()
+      try! input.fileHandleForWriting.write(contentsOf:Data(bytes:&length,count:4)+message)
+      try! input.fileHandleForWriting.close()
     case 1:
-      precondition(m.panel == .add && m.input == link)
+      guard m.panel == .add else {return}
+      precondition(m.input == link)
       m.panel = nil
       m.send([
         "op": "add", "url": m.input, "path": m.profile.appendingPathComponent("Example.zip").path,
@@ -38,6 +48,10 @@ func startSmokeTest() {
       guard job.complete else { return }
       m.selected = job.id
     case 3:
+      m.verify(m.jobs[0])
+    case 4:
+      guard !m.checking.contains(m.jobs[0].id) else {return}
+      precondition(m.results[m.jobs[0].id]?.hasPrefix("Matches") == true)
       capture("complete")
       timer.invalidate()
       NSApp.terminate(nil)
