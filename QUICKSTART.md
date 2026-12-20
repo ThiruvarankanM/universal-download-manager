@@ -19,7 +19,7 @@ For public GitHub projects, paste a repository URL or a release page and choose 
 ## Models and media
 
 - Choose Model downloads, enter a public Hugging Face ID such as google-bert/bert-base-uncased and select Find files. Filter and select up to 100 files. UDM pins the displayed revision and uses published LFS digests where available. Allow extra room for unknown sizes.
-- Shift-Command-M opens Media export. This optional feature requires local yt-dlp and FFmpeg installations. Only export content you have permission to save. Media runs outside the transfer queue and its speed limits. Avoid sensitive URLs because external tools can expose them.
+- Shift-Command-M opens Media export. Use a current yt-dlp, Deno and FFmpeg. If YouTube refuses a stream with HTTP 403, check for a yt-dlp update and retry with a public video. A newer build can offer Media export when you paste a single YouTube page in Add downloads. Only export content you have permission to save. Media runs outside the transfer queue and its speed limits. Avoid sensitive URLs because external tools can expose them.
 
 ## Control transfers
 

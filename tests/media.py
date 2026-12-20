@@ -7,6 +7,7 @@ with tempfile.TemporaryDirectory() as tmp:
     def ff(*args):
         subprocess.run(['ffmpeg','-v','error',*args],check=True,cwd=tmp)
     ff('-f','lavfi','-i','testsrc2=s=320x180:r=24','-f','lavfi','-i','sine=frequency=440','-t','5','-c:v','libx264','-g','24','-c:a','aac','video.mp4')
+    ff('-t','1','-i','video.mp4','-i','video.mp4','-map','0:v','-map','1:a','-c','copy','short.mp4')
     ff('-i','video.mp4','-c','copy','-hls_time','1','list.m3u8')
     ff('-i','video.mp4','-c','copy','-f','dash','manifest.mpd')
     (root/"video2.mp4").write_bytes((root/"video.mp4").read_bytes())

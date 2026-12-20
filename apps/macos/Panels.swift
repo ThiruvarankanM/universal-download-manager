@@ -191,9 +191,17 @@ extension AddPanel {
           m.input = ""
           dismiss()
         }.keyboardShortcut(.cancelAction)
+        if m.replacement==nil && urls.count==1 && MediaRequest.youtubePage(urls[0]) {
+          Button("Open Media export") {
+            m.media.request.link=urls[0]
+            m.input=""
+            m.panel = .media
+          }.keyboardShortcut(.defaultAction).disabled(m.media.running)
+        } else {
         Button(urls.count > 1 ? "Add \(urls.count) downloads" : "Download") { submit() }
           .keyboardShortcut(.defaultAction).disabled(
             !valid || !m.ready || (urls.count == 1 && Release.endpoint(urls[0]) != nil))
+        }
       }
     }.padding(24).frame(width: 530)
   }

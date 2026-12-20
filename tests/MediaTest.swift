@@ -1,7 +1,12 @@
 import Foundation
 @main struct MediaTest{
  static func main()throws{
+ precondition(MediaRequest.youtubePage("https://www.youtube.com/watch?v=example"))
+ precondition(!MediaRequest.youtubePage("https://notyoutube.com/watch?v=example"))
+ precondition(MediaRequest.failure("HTTP Error 403: Forbidden").contains("403"))
  let root=URL(fileURLWithPath:CommandLine.arguments[1])
+ precondition(MediaRequest.mismatchedTracks(root.appendingPathComponent("short.mp4")))
+ precondition(!MediaRequest.mismatchedTracks(root.appendingPathComponent("video.mp4")))
  for (id,route) in ["video.mp4","list.m3u8","manifest.mpd","video.mp4","video.mp4","playlist.html","captions.html","video.mp4"].enumerated(){
  var r=MediaRequest()
  r.link=CommandLine.arguments[2]+route
