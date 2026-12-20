@@ -21,6 +21,18 @@ For public GitHub projects, paste a repository URL or a release page and choose 
 - Choose Model downloads, enter a public Hugging Face ID such as google-bert/bert-base-uncased and select Find files. Filter and select up to 100 files. UDM pins the displayed revision and uses published LFS digests where available. Allow extra room for unknown sizes.
 - Shift-Command-M opens Media export. Use a current yt-dlp, Deno and FFmpeg. If YouTube refuses a stream with HTTP 403, check for a yt-dlp update and retry with a public video. A newer build can offer Media export when you paste a single YouTube page in Add downloads. Only export content you have permission to save. Media runs outside the transfer queue and its speed limits. Avoid sensitive URLs because external tools can expose them.
 
+### Choosing an export format (Mac build 8 and later)
+
+Open Media export with Shift-Command-M. Choose **Format** and, for video, **Quality**. MP4 is the default and uses H.264 and AAC for QuickTime. WebM and MKV are also available. MP3 and M4A export audio only. A resolution sets an upper limit. Best video uses the highest ranked available source. Conversion can take extra time, temporary disk space and some image quality when the codecs change.
+
+Finished files go directly into the selected folder. UDM keeps readable titles and adds a number if the name is taken. Show in Finder selects the saved files. Keep UDM open through conversion. To run the local media tests with the media tools installed, use the following commands from the repository root.
+
+```sh
+mkdir -p .build
+swiftc -parse-as-library apps/macos/Media*.swift tests/MediaTest.swift -o .build/media-test
+python3 tests/media.py
+```
+
 ## Control transfers
 
 - Command-comma opens transfer settings. Choose your overall speed cap, simultaneous files and maximum requests per file. A file can also have its own cap in Details.
