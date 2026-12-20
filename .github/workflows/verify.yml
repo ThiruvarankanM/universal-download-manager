@@ -58,7 +58,7 @@ jobs:
         run: |
           swiftc -parse-as-library apps/macos/ModelSnapshot.swift tests/Providers.swift -o .build/providers
           .build/providers
-          swiftc -parse-as-library apps/macos/LinkPlan.swift apps/macos/BrowserRequest.swift tests/PlanChecks.swift -o .build/link-check
+          swiftc -parse-as-library apps/macos/LinkPlan.swift apps/macos/BrowserRequest.swift apps/macos/DownloadMode.swift apps/macos/Media*.swift tests/PlanChecks.swift -o .build/link-check
           python3 tests/link_check.py
           swiftc -parse-as-library apps/macos/ReleaseFeed.swift tests/Feed.swift -o .build/feed
           .build/feed

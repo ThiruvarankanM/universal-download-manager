@@ -92,7 +92,7 @@ struct MediaRequest {
   var heightLimit: Int? { format.audio ? nil : Int(quality.dropLast()) }
   var valid: Bool {
     guard let u = URL(string: link), ["http", "https"].contains(u.scheme?.lowercased() ?? ""),
-      u.user == nil, u.password == nil, u.host != nil,
+      u.user == nil, u.password == nil, u.host?.isEmpty == false, link.utf8.count < 8192,
       link.rangeOfCharacter(from: .whitespacesAndNewlines) == nil
     else { return false }
     return !clip || (start >= 0 && end > start)
@@ -196,74 +196,30 @@ final class MediaSession: ObservableObject {
   }
 }
 
-struct MediaPanel: View {
-  @ObservedObject var session: MediaSession
-  @Environment(\.dismiss) var dismiss
-  @AppStorage("folder") var folder = FileManager.default.urls(
-    for: .downloadsDirectory, in: .userDomainMask)[0].path
+struct MediaOptions: View {
+  @Binding var request: MediaRequest
   var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      Label("Media export", systemImage: "play.rectangle.fill").font(.title2.bold())
-      Text(
-        "Use public media you have permission to download. Encrypted or protected streams are unsupported."
-      ).foregroundStyle(.secondary)
-      Group {
-        TextField("Direct video, HLS, DASH or supported page URL", text: $session.request.link)
-          .textFieldStyle(.roundedBorder)
-        HStack {
-          Picker("Format", selection: $session.request.format) {
-            ForEach(MediaFormat.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-          }
-          if !session.request.format.audio {
-            Picker("Quality", selection: $session.request.quality) {
-              ForEach(MediaRequest.qualities, id: \.self) { Text($0) }
-            }
-          }
-        }
-        Text(session.request.format.detail).font(.caption).foregroundStyle(.secondary)
-        Toggle("Include available English subtitles", isOn: $session.request.subtitles)
-        Toggle("Include playlist (first 50 items)", isOn: $session.request.playlist)
-        Toggle("Export a clip", isOn: $session.request.clip)
-        if session.request.clip {
-          HStack {
-            TextField("Start (seconds)", value: $session.request.start, format: .number)
-            TextField("End (seconds)", value: $session.request.end, format: .number)
-          }.textFieldStyle(.roundedBorder)
-        }
-        HStack {
-          Text(folder).lineLimit(1).truncationMode(.middle)
-          Spacer()
-          Button("Choose…") {
-            let panel = NSOpenPanel()
-            panel.canChooseDirectories = true
-            panel.canChooseFiles = false
-            if panel.runModal() == .OK, let url = panel.url { folder = url.path }
-          }
-        }
-      }.disabled(session.running)
-      Text(
-        "Exports run separately from queue speed limits and schedules. Keep UDM open until the export finishes."
-      ).font(.caption).foregroundStyle(.secondary)
-      Divider()
-      Text(session.progress).font(.callout).fixedSize(horizontal: false, vertical: true)
-        .textSelection(.enabled)
+    VStack(alignment: .leading, spacing: 10) {
       HStack {
-        if session.running { ProgressView().controlSize(.small) }
-        Spacer()
-        if !session.results.isEmpty {
-          Button("Show in Finder") {
-            NSWorkspace.shared.activateFileViewerSelecting(session.results)
-          }
+        Picker("Format", selection: $request.format) {
+          ForEach(MediaFormat.allCases, id: \.self) { Text($0.rawValue).tag($0) }
         }
-        Button(session.running ? "Hide" : "Close") { dismiss() }
-        if session.running {
-          Button("Stop") { session.cancel() }
-        } else {
-          Button("Export") { session.begin(URL(fileURLWithPath: folder)) }.disabled(
-            !session.request.valid
-          ).buttonStyle(.borderedProminent)
+        if !request.format.audio {
+          Picker("Quality", selection: $request.quality) {
+            ForEach(MediaRequest.qualities, id: \.self) { Text($0) }
+          }
         }
       }
-    }.padding(24).frame(width: 560)
+      Text(request.format.detail).font(.caption).foregroundStyle(.secondary)
+      Toggle("Include available English subtitles", isOn: $request.subtitles)
+      Toggle("Include playlist (first 50 items)", isOn: $request.playlist)
+      Toggle("Export a clip", isOn: $request.clip)
+      if request.clip {
+        HStack {
+          TextField("Start (seconds)", value: $request.start, format: .number)
+          TextField("End (seconds)", value: $request.end, format: .number)
+        }.textFieldStyle(.roundedBorder)
+      }
+    }
   }
 }

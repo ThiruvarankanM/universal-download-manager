@@ -4,22 +4,28 @@ Apple Silicon Mac • macOS 14 or newer • Public beta
 
 If this Mac already has Universal Download Manager in your Applications folder, open that copy. For a fresh install, drag the application from the disk image into Applications. This beta build is locally signed. It has no Apple Developer ID signature or notarization. macOS may block downloaded copies.
 
+## One window for files and media (Mac build 9 and later)
+
+Press Command-N or click +. **Auto** recognizes a single YouTube page, common audio and video files, and HLS or DASH manifests. Choose **File** to queue a direct URL unchanged or **Media** to select a format for another supported site. Shift-Command-M opens the same window in Media mode. Direct file batches use the queue. Export media pages one at a time.
+
+Opening the window checks the clipboard once for HTTP or HTTPS links. Turn this off in Transfer settings under Privacy. A browser handoff or drop uses the supplied links. Nothing downloads until you confirm.
+
 ## Download a file
 
 1. Press Command-N and paste a direct HTTP or HTTPS file link. To add a batch, paste up to 100 different links, one per line.
-2. Check the proposed filenames and destination. Use a local APFS folder. Existing files are kept. If you have a trusted SHA-256 for one file, paste it before starting.
+2. Check the proposed filenames and destination. Use a local APFS folder. Existing files are kept. If you have a trusted SHA-256 for one file, expand Advanced and paste it before starting.
 3. Select Download. Click a row to see the location, resume status and checksum. Use the folder icon to show a finished file in Finder.
 
 UDM skips repeated URLs in a batch, including links that differ only by fragment. Different query strings are preserved. Select Sort into folders by file type to preview category folders under your destination. Folders are created when you submit. Category folders cannot be symbolic links.
 
-For one direct URL, Check link sends an optional HEAD request to the original host. It does not follow redirects or forward browser cookies. Skip this for one-use links. Resume estimates depend on server headers and are confirmed during transfer. A server-suggested filename requires a separate click.
+For one direct URL, Check size sends an optional HEAD request to the original host. It does not follow redirects or forward browser cookies. Skip this for one-use links. Resume estimates depend on server headers and are confirmed during transfer. A server-suggested filename requires a separate click.
 
 For public GitHub projects, paste a repository URL or a release page and choose Find release files. Select one asset. UDM fills in a published SHA-256 when available. Public API limits apply.
 
 ## Models and media
 
 - Choose Model downloads, enter a public Hugging Face ID such as google-bert/bert-base-uncased and select Find files. Filter and select up to 100 files. UDM pins the displayed revision and uses published LFS digests where available. Allow extra room for unknown sizes.
-- Shift-Command-M opens Media export. Use a current yt-dlp, Deno and FFmpeg. If YouTube refuses a stream with HTTP 403, check for a yt-dlp update and retry with a public video. A newer build can offer Media export when you paste a single YouTube page in Add downloads. Only export content you have permission to save. Media runs outside the transfer queue and its speed limits. Avoid sensitive URLs because external tools can expose them.
+- Shift-Command-M opens Media export. Use a current yt-dlp, Deno and FFmpeg. If YouTube refuses a stream with HTTP 403, check for a yt-dlp update and retry with a public video. Only export content you have permission to save. Media runs outside the transfer queue and its speed limits. Avoid sensitive URLs because external tools can expose them.
 
 ### Choosing an export format (Mac build 8 and later)
 

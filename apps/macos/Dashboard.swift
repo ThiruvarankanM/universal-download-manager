@@ -247,7 +247,7 @@ struct EmptyLibrary: View {
           ? "Drop a link here or add one or more URLs." : "Try another filter or search."
       ).foregroundStyle(.secondary)
       HStack(spacing: 10) {
-        Button("Add links…") { m.add() }.buttonStyle(.borderedProminent)
+        Button("Add links…") { m.openDownloads() }.buttonStyle(.borderedProminent)
         Button("Paste links") { m.paste() }
       }.controlSize(.large).padding(.top, 4).disabled(!m.ready)
     }.frame(maxWidth: .infinity, maxHeight: .infinity)

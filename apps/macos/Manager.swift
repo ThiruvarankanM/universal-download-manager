@@ -3,7 +3,7 @@ import SwiftUI
 import UserNotifications
 
 enum Panel: String, Identifiable {
-  case add, settings, media, repository
+  case add, settings, repository
   var id: String { rawValue }
 }
 final class Manager: ObservableObject {
@@ -23,6 +23,7 @@ final class Manager: ObservableObject {
   @Published var error = ""
   @Published var replacement:Download?
   @Published var input = ""
+  @Published var mode = DownloadMode.auto
   @Published var history = Array(repeating: 0, count: 50)
   @Published var ready = false
   @Published var keychain = false
@@ -174,21 +175,39 @@ extension Manager {
 extension Manager {
   func replace(_ job:Download){
     guard panel == nil else{return}
-    replacement=job;input="";panel = .add
+    mode = .file;replacement=job;input="";panel = .add
   }
-  func add(_ value: String = "") {
+  func openDownloads(_ initial: DownloadMode = .auto) {
+    guard panel == nil else {return}
+    if initial == .media && media.running {
+      add(media.request.link, mode: .media)
+      return
+    }
+    guard UserDefaults.standard.object(forKey:"prefillLinks") as? Bool != false else {
+      add("", mode:initial)
+      return
+    }
+    let board = NSPasteboard.general
+    let hidden = ["org.nspasteboard.ConcealedType","org.nspasteboard.TransientType"]
+      .contains { board.types?.contains(NSPasteboard.PasteboardType($0)) == true }
+    let text = hidden ? "" : DownloadMode.clipboard(board.string(forType: .string))
+    add(text, mode: initial)
+  }
+  func add(_ value: String, mode initial: DownloadMode = .auto) {
     if replacement != nil && panel == .add{return}
     replacement=nil
     if panel == .add && !input.isEmpty && !value.isEmpty {
       input += "\n" + value
+      mode = .auto
     } else {
+      mode = initial
       input = value
     }
     panel = .add
   }
   func paste() {
-    let text = NSPasteboard.general.string(forType: .string) ?? ""
-    add(text)
+    let text = DownloadMode.clipboard(NSPasteboard.general.string(forType: .string))
+    if !text.isEmpty || panel == nil {add(text)}
   }
   private static var seen=[UUID]()
   func handle(_ link: URL) {
@@ -208,7 +227,7 @@ extension Manager {
     }
     if link.host=="media"{
       guard !media.running else{error="A media export is already running.";return}
-      media.request.link=value;panel = .media
+      add(value, mode: .media)
     }else{add(value)}
     NSApp.activate(ignoringOtherApps: true)
   }

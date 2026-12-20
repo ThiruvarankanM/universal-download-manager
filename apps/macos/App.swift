@@ -61,12 +61,12 @@ extension MainView {
   @ToolbarContentBuilder var controls: some ToolbarContent {
     ToolbarItemGroup {
       Button {
-        m.add()
+        m.openDownloads()
       } label: {
         Label("Add links", systemImage: "plus")
       }.keyboardShortcut("n").help("Add downloads")
       Button{m.panel = .repository}label:{Label("Model downloads",systemImage:"cube.transparent")}.help("Browse public Hugging Face models")
-      Button {m.panel = .media} label:{Label("Media export",systemImage:"play.rectangle")}.keyboardShortcut("m",modifiers:[.command,.shift]).help("Export permitted media")
+      Button {m.openDownloads(.media)} label:{Label("Media export",systemImage:"play.rectangle")}.help("Add downloads in Media mode (⇧⌘M)")
       Button {
         m.toggleHold()
       } label: {
@@ -93,8 +93,7 @@ struct Interactions: ViewModifier {
     content
       .sheet(item: $m.panel) { panel in
         switch panel {
-        case .add: AddPanel(m: m)
-        case .media: MediaPanel(session:m.media)
+        case .add: AddPanel(m: m, session: m.media)
         case .repository: RepositoryPanel(m:m)
         case .settings: Preferences(m: m, p: m.policy)
         }
@@ -139,6 +138,16 @@ struct Interactions: ViewModifier {
 final class Delegate: NSObject, NSApplicationDelegate {
   func applicationDidFinishLaunching(_ notification: Notification) {
     Manager.shared.start()
+    // Normalize shifted key equivalents within the library window.
+    NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+      guard event.modifierFlags.intersection([.command, .shift, .option, .control]) == [.command, .shift],
+        event.charactersIgnoringModifiers?.lowercased() == "m",
+        let window = event.window, window.canBecomeMain,
+        window.attachedSheet == nil, Manager.shared.panel == nil
+      else { return event }
+      Manager.shared.openDownloads(.media)
+      return nil
+    }
     #if SMOKE
       startSmokeTest()
     #endif
@@ -157,6 +166,9 @@ final class Delegate: NSObject, NSApplicationDelegate {
       .defaultSize(width: 1040, height: 660)
       .commands {
         CommandMenu("Transfers") {
+          Button("Add Media…") { m.openDownloads(.media) }
+            .keyboardShortcut("m", modifiers: [.command, .shift]).disabled(m.panel != nil)
+          Divider()
           Button(m.policy.hold ? "Continue queue" : "Hold queue") { m.toggleHold() }
             .keyboardShortcut("p", modifiers:[.command,.shift]).disabled(!m.ready || m.panel != nil)
           Button("Show or hide details") { m.inspector.toggle() }
@@ -209,7 +221,7 @@ struct Tray: View {
     Button("Show Downloads") { show() }
     Button("Add Links…") {
       show()
-      m.add()
+      m.openDownloads()
     }
     Button(m.policy.hold ? "Continue Queue" : "Hold Queue") { m.toggleHold() }
     Divider()
